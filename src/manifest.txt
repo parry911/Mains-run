@@ -4,11 +4,13 @@
 03-dates-and-time.part
 04-the-test-calendar-mgp-2027-replanned-16-.part
 05-rules-editable-on-the-rules-tab.part
+05b-the-run-plan.part
 06-state.part
 07-day-kinds.part
 08-the-clock-one-rule-every-start-time.part
 09-your-own-changes-to-a-day-s-slots-times-.part
 10-the-work-list-what-to-do-separate-from-w.part
+10b-the-plan-to-31-jan-movable-items.part
 11-topics.part
 12-topper-insights-synced-to-the-next-paper.part
 13-render.part
@@ -25,6 +27,7 @@
 24-tabs-and-navigation.part
 25-tests.part
 26-weeks.part
+26b-the-plan-tab.part
 27-law.part
 28-rules.part
 29-writes.part

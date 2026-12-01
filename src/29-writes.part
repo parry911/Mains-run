@@ -28,6 +28,20 @@ function flushDoc(path){if(!db)return;
 function savePlan(noRender){
   saveLocal();if(!noRender)render();if(!calSelf)calSoon();
   saveDoc("plan/state",plan);
+  mirrorSoon();
 }
+/* plan/schedule: every test with its real date (base calendar + his moves), so the coaches never have to guess a date */
+let mirTimer=0,mirLast="";
+function mirrorSoon(){clearTimeout(mirTimer);mirTimer=setTimeout(mirror,2500)}
+/* the plan in one glance for the coaches: each day's kind, budget and load, and the list (missed or unplaced work) */
+function runMirror(T){const td=todayIST(),days={};
+  for(let d=RUN_FROM;d<=END;d=add(d,1)){const R=runOn(d);days[d]={kind:dayKind(d,T),budget:runBudget(d,T),planned:runLoad(d),done:R.filter(x=>x.done).reduce((s,x)=>s+(+x.min||0),0)}}
+  return{how:"Items live in plan/run (items.<id>: d day or \"\" for the list, t, ws, min, by, done, was, wait, drop). Tick: set done to the day. Move: set d (and was to the old day if unset). Back to the list: d \"\". Never pile missed work onto tomorrow; fit the list into days with room, earliest deadline first, within each day's budget.",
+    days,list:runPool(td).map(x=>({id:x.id,t:x.t,min:x.min,by:x.by||null,missed:x.d||null,wait:!!x.wait}))}}
+async function mirror(){if(!db||!canWrite)return;
+  try{const T=tests(),body={note:"Written by the Mains Run page from its own calendar plus his moves. Read-only for coaches: change dates through plan/state.",
+      tests:T.map(t=>({id:t.id,name:t.name,date:t.date,kind:t.kind,delhi:!!t.delhi,fixed:!!t.flt,written:!!t.written,writtenOn:t.writtenOn,skipped:!!t.skipped,window:t.win})),travel:travelMap(T),
+      run:runMirror(T)};
+    const s=JSON.stringify(body);if(s===mirLast)return;mirLast=s;await db.doc("plan/schedule").set(Object.assign({updatedAt:Date.now()},body))}catch(e){mirLast=""}}
 function setField(id,f,noRender){const o=Object.assign({},plan.tests[id]||{});Object.keys(f).forEach(k=>{if(f[k]==null)delete o[k];else o[k]=f[k]});plan.tests=Object.assign({},plan.tests,{[id]:o});savePlan(noRender)}
 

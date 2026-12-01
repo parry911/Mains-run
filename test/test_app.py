@@ -9,10 +9,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from harness import App, load_seed
 
 SEED = load_seed()
-TOMORROW = "2026-11-26"   # ST4's paper day in the copied data
+TOMORROW = "2026-12-02"   # GS2 part 2's paper day (ST2) in the 2 Dec calendar; the copied data has it unwritten
 
 
-def ai_day(d="2026-11-26", paper=True):
+def ai_day(d="2026-12-02", paper=True):
     """a Plan-my-day timetable like the ones Perry makes, for a day with no saved plan yet"""
     segs = [
         {"id": "g", "t": 300, "e": 330, "label": "Gurbani", "type": "break", "note": ""},
@@ -24,7 +24,7 @@ def ai_day(d="2026-11-26", paper=True):
         {"id": "l1", "t": 810, "e": 870, "label": "Lunch, shower, rest", "type": "break", "note": ""},
     ]
     if paper:
-        segs.append({"id": "p1", "t": 870, "e": 1050, "label": "ST4 paper", "type": "paper", "note": ""})
+        segs.append({"id": "p1", "t": 870, "e": 1050, "label": "GS2 part 2 paper", "type": "paper", "note": ""})
     else:
         segs.append({"id": "s4", "t": 870, "e": 1050, "label": "Study block", "type": "study", "note": ""})
     segs += [
@@ -60,6 +60,14 @@ def brk(app, label):
 def test_loading_writes_nothing():
     with App() as app:
         app.settle(800)
+        w = app.writes()
+        assert [x["path"] for x in w] == ["plan/run"]      # the first open seeds the plan to 31 Jan, once
+        seeded = w[0]["data"]
+        assert seeded["v"] >= 1 and len(seeded["items"]) > 200
+    def edit(seed):
+        seed["plan/run"] = seeded
+    with App(edit=edit) as app:
+        app.settle(800)
         assert app.writes() == []
         assert app.errors == []
 
@@ -74,12 +82,15 @@ def test_every_day_and_tab_renders():
         seen = 1
         while nxt.is_enabled():
             nxt.click(); seen += 1
-        assert "Sun 3 Jan" in app.text("#day h2")
-        assert seen == 56
+        assert "Sun 31 Jan" in app.text("#day h2")
+        assert seen == 84
         for v in ["log", "tests", "calendar", "law", "jobs", "today"]:
             app.page.click(f"nav.tabs button[data-v={v}]"); app.settle(150)
         assert app.errors == []
-        assert app.writes() == []
+        w = app.writes()
+        # only the one-time seed of the plan, the calendar catching up with the renamed tests, and the coaches' mirror
+        assert {x["path"] for x in w} <= {"plan/run", "plan/state", "plan/schedule"}
+        assert all(set(x["data"]) <= {"gcal"} for x in w if x["path"] == "plan/state"), [x["data"].keys() for x in w if x["path"] == "plan/state"]
 
 
 def test_read_only_view():
@@ -121,9 +132,12 @@ def test_same_timetables_as_the_old_page_for_every_day():
     with App(html="legacy/index.html", owner=False) as old, App(html="dist/index.html", owner=False) as new:
         a, b = same_timetables(old, new)
     assert len(a) == 56
-    diff = [d for d in a if a[d] != b[d]]
+    # the 2 Dec replan changed the calendar from 26 Nov on; the days before it must come out exactly as before
+    keep = list(a)[:17]
+    assert keep[-1] == "Wed 25 Nov"
+    diff = [d for d in keep if a[d] != b[d]]
     assert diff == [], diff[:3]
-    assert sum(1 for v in a.values() if v) >= 40   # travel, wedding, Delhi and light-Sunday days have no timetable
+    assert sum(1 for d in keep if a[d]) >= 12   # travel, wedding, Delhi and light-Sunday days have no timetable
 
 
 # ---------- Today: logging ----------
@@ -163,12 +177,12 @@ def test_tap_a_block_to_log_topics():
 
 def test_paper_tick_marks_the_test_written():
     with tomorrow_app(at="17:40") as app:
-        row(app, "ST4 paper").get_by_role("checkbox").click()
+        row(app, "GS2 part 2 paper").get_by_role("checkbox").click()
         assert "Did you write" in app.page.locator("#sheetBody h3").inner_text()
         app.page.locator("#sheetBody button.primary", has_text="Written").click(); app.settle()
-        t = app.store("plan/state")["tests"]["ST4"]
+        t = app.store("plan/state")["tests"]["ST2"]
         assert t["done"] is True and t["writtenOn"] == TOMORROW
-        assert app.store("logs/" + TOMORROW)["blocks"]["p1"]["items"] == ["w-ST4"]
+        assert app.store("logs/" + TOMORROW)["blocks"]["p1"]["items"] == ["w-ST2"]
 
 
 def test_reward_when_the_day_crosses_10_hours():
@@ -245,7 +259,7 @@ def test_change_box_logs_what_you_did():
         {"id": "n1", "start": "10:00", "end": "11:00", "label": "Breakfast and newspaper", "type": "news"},
         {"id": "s2", "start": "11:00", "end": "13:30", "label": "Study block", "type": "study"},
         {"id": "l1", "start": "13:30", "end": "14:30", "label": "Lunch, shower, rest", "type": "break"},
-        {"id": "p1", "start": "14:30", "end": "17:30", "label": "ST4 paper", "type": "paper"},
+        {"id": "p1", "start": "14:30", "end": "17:30", "label": "GS2 part 2 paper", "type": "paper"},
         {"id": "din", "start": "19:00", "end": "20:00", "label": "Dinner", "type": "break"},
         {"id": "s3", "start": "20:00", "end": "21:30", "label": "Study block", "type": "study"}]}
     with tomorrow_app(replies=[reply]) as app:
@@ -291,21 +305,21 @@ def move_test(app, name, to):
 
 def test_moving_a_test_on_its_own_day_turns_the_paper_into_study():
     with tomorrow_app(at="10:00") as app:
-        assert row(app, "ST4 paper").count() == 1
-        move_test(app, "ST4 · GS3 topics 11–20", "2026-11-28")
-        assert app.store("plan/state")["tests"]["ST4"]["date"] == "2026-11-28"
-        assert row(app, "ST4 paper").count() == 0
-        assert "paper slot is now study time (ST4 moved to 28 Nov)" in app.text("#day")
-        assert "ST4 paper" not in app.page.locator("#day ul.tt").inner_text()
-        app.page.wait_for_function("window.__T.mcp.some(c=>c.tool==='update_event'&&c.args.eventId==='bnqcirongrdkmepbl1o0v8r658')", timeout=8000)
+        assert row(app, "GS2 part 2 paper").count() == 1
+        move_test(app, "GS2 part 2 · topics 10, 12–20", "2026-12-04")
+        assert app.store("plan/state")["tests"]["ST2"]["date"] == "2026-12-04"
+        assert row(app, "GS2 part 2 paper").count() == 0
+        assert "paper slot is now study time (GS2 part 2 moved to 4 Dec)" in app.text("#day")
+        assert "GS2 part 2 paper" not in app.page.locator("#day ul.tt").inner_text()
+        app.page.wait_for_function("window.__T.mcp.some(c=>c.tool==='update_event'&&c.args.eventId==='a6u43q81krjog6jjf03vfeiruc'&&c.args.summary==='GS2 part 2 · topics 10, 12–20')", timeout=8000)
 
 
 def test_a_test_moved_onto_a_planned_day_asks_to_plan_again():
     def edit(seed):
-        seed["logs/2026-11-28"] = {"ai": ai_day("2026-11-28", paper=False), "start": 300, "startHow": "ai", "startAt": 1}
-    with App(now="2026-11-28 09:00", edit=edit) as app:
-        move_test(app, "ST2 · GS2 second half", "2026-11-28")
-        assert "ST2 is on this day now, but this timetable has no paper slot." in app.text("#day")
+        seed["logs/2026-12-04"] = {"ai": ai_day("2026-12-04", paper=False), "start": 300, "startHow": "ai", "startAt": 1}
+    with App(now="2026-12-04 09:00", edit=edit) as app:   # after the 2 Dec replan: moves made before it don't count
+        move_test(app, "GS2 part 2 · topics 10, 12–20", "2026-12-04")
+        assert "GS2 part 2 is on this day now, but this timetable has no paper slot." in app.text("#day")
         app.page.locator("#day .banner").get_by_role("button", name="Plan again").click()
         assert app.page.get_by_role("button", name="Plan my day").count() == 1
 
@@ -369,9 +383,9 @@ def test_coach_link_from_the_sos_app_opens_the_craving_coach():
 
 
 def test_overdue_test_alert():
-    with App(now="2026-11-28 10:00") as app:
+    with App(now="2026-11-30 10:00") as app:
         a = app.text("#alerts")
-        assert "ST4 · GS3 topics 11–20 was due Thu 26 Nov" in a and "I wrote it" in a
+        assert "GS3 part 2 · topics 11–20 was due Sun 29 Nov" in a and "I wrote it" in a
 
 
 # ---------- other tabs ----------
@@ -447,7 +461,7 @@ def test_talk_and_log_plans_with_the_real_day_and_changes_only_when_asked():
         {"id": "s1", "start": "05:30", "end": "08:00", "label": "Study block", "type": "study"},
         {"start": "11:00", "end": "12:30", "label": "Gym", "type": "break"},
         {"id": "s2", "start": "12:30", "end": "15:00", "label": "Study block", "type": "study"},
-        {"id": "p1", "start": "18:30", "end": "21:30", "label": "ST4 paper", "type": "paper"},
+        {"id": "p1", "start": "18:30", "end": "21:30", "label": "GS2 part 2 paper", "type": "paper"},
         {"id": "din", "start": "21:30", "end": "22:15", "label": "Dinner", "type": "break"}]}
     with tomorrow_app(at="08:20", replies=[new_plan]) as app:
         open_talk(app)
@@ -455,7 +469,7 @@ def test_talk_and_log_plans_with_the_real_day_and_changes_only_when_asked():
             {"text": "Your paper sits at 2:30 today. Here's a plan: gym 11–12:30, paper 6:30–9:30 pm. Want me to apply it?"})
         chat = app.page.evaluate("window.__T.chats[0]")
         ctx = chat["msgs"][0]["content"]
-        assert "TODAY'S TIMETABLE" in ctx and "ST4 paper" in ctx and "14:30" in ctx.replace("2:30 pm", "14:30") or "2:30" in ctx
+        assert "TODAY'S TIMETABLE" in ctx and "GS2 part 2 paper" in ctx and "14:30" in ctx.replace("2:30 pm", "14:30") or "2:30" in ctx
         assert "HIS DAY RULES" in ctx
         assert "change_today" in chat["tools"]
         before = app.store("logs/" + TOMORROW)["ai"]
@@ -467,3 +481,165 @@ def test_talk_and_log_plans_with_the_real_day_and_changes_only_when_asked():
         assert after["prev"]["segs"] == before["segs"]          # Undo last change brings the old plan back
         assert "gym 11 to 12:30" in app.prompts()[-1]
         assert app.errors == []
+
+
+# ---- 30 Nov 2026: the Change box re-plans the whole day, can move a test, and the page mirrors its schedule ----
+def _day(slots, lights="22:00", summary="ok", **extra):
+    d = {"lights": lights, "summary": summary, "slots": slots}; d.update(extra); return d
+
+
+GAPPY = _day([
+    {"id": "g", "start": "05:00", "end": "05:30", "label": "Gurbani", "type": "break"},
+    {"id": "s1", "start": "05:30", "end": "08:00", "label": "Study block", "type": "study"},
+    {"id": "b1", "start": "08:00", "end": "08:15", "label": "Short break, no phone", "type": "break"},
+    {"id": "s0", "start": "08:15", "end": "10:00", "label": "Study block", "type": "study"},
+    {"id": "s2", "start": "11:00", "end": "13:30", "label": "Study block", "type": "study"},
+    {"id": "n1", "start": "19:00", "end": "20:00", "label": "Breakfast and newspaper", "type": "news"},
+    {"id": "s3", "start": "20:00", "end": "22:00", "label": "Study block", "type": "study"}], summary="first try")
+FIXED = _day([
+    {"id": "g", "start": "05:00", "end": "05:30", "label": "Gurbani", "type": "break"},
+    {"id": "s1", "start": "05:30", "end": "08:00", "label": "Study block", "type": "study"},
+    {"id": "b1", "start": "08:00", "end": "08:15", "label": "Short break, no phone", "type": "break"},
+    {"id": "s0", "start": "08:15", "end": "10:30", "label": "Study block", "type": "study"},
+    {"id": "l1", "start": "10:30", "end": "11:00", "label": "Breakfast", "type": "break"},
+    {"id": "s2", "start": "11:00", "end": "13:30", "label": "Study block", "type": "study"},
+    {"id": "l2", "start": "13:30", "end": "14:30", "label": "Lunch, shower, rest", "type": "break"},
+    {"id": "p1", "start": "14:30", "end": "17:30", "label": "GS2 part 2 paper", "type": "paper"},
+    {"id": "b2", "start": "17:30", "end": "19:00", "label": "Break, phone time", "type": "break"},
+    {"id": "n1", "start": "19:00", "end": "20:00", "label": "Newspaper", "type": "news"},
+    {"id": "s3", "start": "20:00", "end": "22:00", "label": "Study block", "type": "study"}], summary="Newspaper to 7 pm; morning block runs to 10:30.")
+
+
+def test_change_box_replans_the_whole_day_and_fixes_its_own_holes():
+    with tomorrow_app(replies=[GAPPY, FIXED]) as app:
+        app.page.fill("#aiChange", "move the newspaper to 7 pm and fix the day around it")
+        app.page.get_by_role("button", name="Change", exact=True).click(); app.settle(1200)
+        lg = app.store("logs/" + TOMORROW)
+        p = app.prompts()
+        assert len(p) == 2 and "PROBLEMS" in p[1] and "gap" in p[1]
+        assert "re-fit everything around it" in p[0] and "shift every later slot" in p[0]
+        segs = lg["ai"]["segs"]
+        assert all(b["t"] <= a["e"] + 5 for a, b in zip(segs, segs[1:]))
+        assert lg["ai"]["summary"].startswith("Newspaper to 7 pm")
+
+
+def test_change_box_moves_any_test_delhi_ones_too():
+    reply = dict(FIXED, test_moves=[{"test": "ST5", "date": "2026-12-04", "reason": "need one more day"},
+                                    {"test": "GS3 full-length", "date": "2026-12-26", "reason": "centre date is the 26th"}], note="moved ST5 from the Change box")
+    with tomorrow_app(replies=[reply]) as app:
+        app.page.fill("#aiChange", "move GS4 part 1 to 4 Dec and Delhi GS3 to the 26th")
+        app.page.get_by_role("button", name="Change", exact=True).click(); app.settle(1500)
+        st = app.store("plan/state")["tests"]
+        assert st["ST5"]["date"] == "2026-12-04" and st["ST5"]["moves"][-1]["reason"] == "need one more day"
+        assert st["F3"]["date"] == "2026-12-26"
+        j = app.store("journal/" + TOMORROW)
+        assert j and any("Change box" in e["text"] for e in j["entries"])
+
+
+def test_page_mirrors_the_full_schedule_for_the_coaches():
+    with tomorrow_app(replies=[]) as app:
+        app.settle(9500)
+        s = app.store("plan/schedule")
+        ids = {t["id"]: t for t in s["tests"]}
+        assert ids["F3"]["date"] == "2026-12-27" and ids["F3"]["fixed"] is True
+        assert ids["G1A"]["date"] == "2026-12-08" and ids["ST6"]["date"] == "2027-01-05" and ids["E3"]["date"] == "2027-01-06"
+        assert s["travel"]["2026-12-28"].startswith("Back from Delhi") and s["travel"]["2027-01-04"].startswith("Back from Delhi")
+        assert s["run"]["days"]["2027-01-30"]["kind"] == "off" and s["run"]["days"]["2027-01-10"]["kind"] == "light"
+
+
+# ---- 2 Dec 2026: the plan to 31 Jan, every piece of work a movable item ----
+
+def plan_app(now, **kw):
+    return App(now=now, **kw)
+
+
+def test_todays_plan_items_are_the_to_do_list_and_ticking_one_records_it():
+    with plan_app("2026-12-04 10:00") as app:
+        app.settle(800)
+        todo = app.page.locator("#day ul.todo")
+        t = todo.inner_text()
+        assert "GS1 topic 1: art and culture" in t and "CA notes: May" in t and "Answer writing" in t
+        assert "Book Delhi travel and stays" in t
+        assert "Plan: 9h 30m of 9h 30m" in app.text("#day")
+        todo.locator("li", has_text="GS1 topic 1").get_by_role("checkbox").click(); app.settle(600)
+        assert app.store("plan/run")["items"]["261204-gs"]["done"] == "2026-12-04"
+        assert app.errors == []
+
+
+def test_moving_a_plan_item_and_missed_work_goes_to_the_list_not_tomorrow():
+    with plan_app("2026-12-05 09:00") as app:
+        app.settle(800)
+        tomorrow_before = sum(x["min"] for x in app.store("plan/run")["items"].values() if x.get("d") == "2026-12-06")
+        app.page.click("nav.tabs button[data-v=calendar]"); app.settle(300)
+        lst = app.page.locator("#planbox div.planday", has_text="The list")
+        assert "Missed 4 Dec" in lst.inner_text() and "GS1 topic 1: art and culture" in lst.inner_text()
+        tomorrow_after = sum(x["min"] for x in app.store("plan/run")["items"].values() if x.get("d") == "2026-12-06")
+        assert tomorrow_after == tomorrow_before          # never piled onto tomorrow
+        # move today's CA item to Monday
+        app.page.click("nav.tabs button[data-v=today]"); app.settle(200)
+        app.page.locator("#day ul.todo li", has_text="CA notes").get_by_role("button", name="Move").first.click()
+        app.page.fill("#rmDate", "2026-12-07"); app.page.dispatch_event("#rmDate", "input")
+        assert "Over by" in app.text("#sheetBody")          # Monday is already full: it says so
+        app.page.get_by_role("button", name="Move", exact=True).last.click(); app.settle(600)
+        it = app.store("plan/run")["items"]["261205-ca"]
+        assert it["d"] == "2026-12-07" and it["was"] == "2026-12-05"
+
+
+def test_fitting_the_list_respects_budgets_deadlines_and_waiting_copies():
+    with plan_app("2027-01-11 09:00") as app:
+        app.settle(800)
+        app.page.click("nav.tabs button[data-v=calendar]"); app.settle(300)
+        app.page.get_by_role("button", name=re.compile("^Fit the list into")).click(); app.settle(300)
+        sheet = app.text("#sheetBody")
+        assert "Doesn't fit" in sheet and "waiting" in sheet               # MGP copies wait until they're back
+        assert "deadline" in sheet                                           # December work whose deadline passed is named
+        app.page.get_by_role("button", name="Put them on those days").click(); app.settle(800)
+        items = app.store("plan/run")["items"]
+        budget = {"normal": 570, "light": 330, "off": 0}
+        for d in ["2027-01-12", "2027-01-13", "2027-01-14", "2027-01-15", "2027-01-16", "2027-01-17", "2027-01-18"]:
+            load = sum(x["min"] for x in items.values() if x.get("d") == d and not x.get("drop"))
+            assert load <= (330 if d == "2027-01-17" else 570), (d, load)
+
+
+def test_change_box_moves_plan_items_and_the_chats_can_too():
+    reply = dict(FIXED, plan_moves=[{"id": "261202-law", "to": "list"}, {"id": "261202-gs2", "to": "2026-12-04"}],
+                 plan_add=[{"t": "Call the ForumIAS office about the GS3 date", "min": 15, "d": "2026-12-03", "ws": "job"}])
+    with tomorrow_app(replies=[reply]) as app:
+        app.page.fill("#aiChange", "skip Law today, GS4 topics to Friday, add a call to ForumIAS tomorrow")
+        app.page.get_by_role("button", name="Change", exact=True).click(); app.settle(1500)
+        assert "[261202-law]" in app.prompts()[-1]
+        items = app.store("plan/run")["items"]
+        assert items["261202-law"]["d"] == "" and items["261202-gs2"]["d"] == "2026-12-04"
+        assert any(v["t"].startswith("Call the ForumIAS office") and v["d"] == "2026-12-03" for v in items.values())
+
+
+def test_the_calendar_of_days_to_31_jan():
+    with plan_app("2026-12-02 08:00") as app:
+        app.settle(800)
+        app.settle(9000)
+        s = app.store("plan/schedule")
+        days = s["run"]["days"]
+        assert days["2026-12-13"]["kind"] == "centre" and days["2026-12-28"]["kind"] == "travel"
+        assert days["2027-01-06"]["kind"] == "essay" and days["2027-01-10"]["kind"] == "light" and days["2027-01-31"]["kind"] == "off"
+        assert all(v["planned"] <= v["budget"] for v in days.values())
+        app.page.get_by_role("button", name="Next day").click()
+        # 6 Jan: two essays, each its own Write item
+        for _ in range(34):
+            app.page.get_by_role("button", name="Next day").click()
+        assert "Wed 6 Jan" in app.text("#day h2")
+        t = app.page.locator("#day ul.todo").inner_text()
+        assert "Write Essay 2" in t and "Write Essay 3" in t and "Essay research for Essays 2 and 3" in t
+        # renamed tests and plan fixed points reach Google Calendar
+        app.page.wait_for_function("window.__T.mcp.some(c=>c.tool==='update_event'&&c.args.summary==='GS4 part 1 · topics 1, 2, 4, 5, 8')", timeout=8000)
+        app.page.wait_for_function("window.__T.mcp.some(c=>c.tool==='create_event'&&c.args.summary&&c.args.summary.startsWith('Mock 1'))", timeout=8000)
+        assert app.errors == []
+
+
+def test_two_days_under_70_percent_makes_today_revision_only():
+    with plan_app("2026-12-07 08:00") as app:
+        app.settle(800)
+        assert "today is revision only" in app.text("#day")
+        app.page.get_by_role("button", name=re.compile("^Move today's new learning")).click(); app.settle(600)
+        items = app.store("plan/run")["items"]
+        assert items["261207-gs"]["d"] == "" and items["261207-gs"]["was"] == "2026-12-07"
+        assert items["261207-law"]["d"] == "2026-12-07"      # not new learning: stays

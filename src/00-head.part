@@ -26,5 +26,5 @@
 #day .tt input[type=checkbox]:checked{background:var(--ok) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>") center/14px no-repeat;border-color:var(--ok);box-shadow:none}
 #day input[type=text],#day textarea,#day input[type=time],#day input[type=number]{border-radius:10px;border:1px solid var(--rule)}
 </style></head><body>
-<title>Mains Run to 3 Jan</title>
+<title>Mains Run to 31 Jan</title>
 <meta name="claude:viewport-fit-sides" content="cover">

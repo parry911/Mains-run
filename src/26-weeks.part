@@ -5,7 +5,7 @@ function renderStrip(T,today){
     const p=dayPlan(d,T),t=testOn(d,T),opt=T.find(x=>x.date===d&&x.opt&&!x.skipped);
     const nx=T.filter(x=>!x.done&&!x.opt&&x.kind!=="essay"&&x.date>d)[0];
     const kind=t?t.kind:["travel","wedding","off","light"].includes(p.kind)?"rest":nx?nx.kind:"rest";
-    const x=t?t.name.split(" · ")[0]+(p.kind==="centre"?" Delhi":""):p.kind==="normal"?(SPARE[d]?"Spare":nx?KL(nx.kind)+" prep":"Prep"):KIND_LABEL[p.kind];
+    const x=t?testsOn(d,T).map(y=>y.name.split(" · ")[0]).join(" + ")+(p.kind==="centre"?" Delhi":""):p.kind==="normal"?(SPARE[d]?"Spare":nx?KL(nx.kind)+" prep":"Prep"):KIND_LABEL[p.kind];
     const h=dayHours(d);
     box.append(el("button",{class:"cell"+(t?" has-test":"")+(d===sel?" sel":"")+(d<today?" past":"")+(d===today?" istoday":""),style:"--kc:"+KC(kind),onclick:()=>go(d),"aria-label":nice(d)+": "+x},
       el("span",{class:"n"},new Date(P(d)).getUTCDate()+(new Date(P(d)).getUTCDate()===1||d===START?" "+MO[new Date(P(d)).getUTCMonth()]:"")),

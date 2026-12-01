@@ -1,6 +1,7 @@
 /* ---------- the GS1 runway: how close the sectionals get to the Delhi GS1 test ---------- */
-const GS1_PLAN=7,GS1_CAP="2026-12-11";
-function gs1Run(T,today){
+const GS1_PLAN=7,GS1_CAP="2027-01-31";
+/* retired 2 Dec: the GS1 sectionals and the Delhi test now have fixed dates in the plan */
+function gs1Run(T,today){return null;
   const f=T.find(x=>x.id==="F1");if(!f)return null;
   const pend=T.filter(x=>!x.done&&!x.opt&&!x.flt&&x.kind!=="essay"),last=pend.length?pend[pend.length-1]:null;
   const end=add(f.date,-2),td=clampDay(today);

@@ -2,16 +2,24 @@
 const KIND_LABEL={normal:"Normal day",gstest:"GS test day",essay:"Essay day",centre:"Centre test",travel:"Travel day",wedding:"Wedding",off:"Off",light:"Light Sunday"};
 const UNTIMED={travel:240,wedding:240,centre:180,off:0,light:0};
 function testOn(d,T){return T.find(x=>x.date===d&&!x.skipped&&!x.opt)}
+function testsOn(d,T){return T.filter(x=>x.date===d&&!x.skipped&&!x.opt)}
+/* a second (or third) test on the same day: its own Write item on the to-do list */
+function extraPapers(d,T,p){if(p.kind==="off"||p.kind==="light")return[];const tt=testOn(d,T);if(!tt)return[];
+  return testsOn(d,T).filter(x=>x.id!==tt.id).map(x=>({pri:0,kind:x.kind,id:"w-"+x.id,title:"Write "+x.name,detail:x.kind==="essay"?(x.half?"One essay, 90 minutes.":"Two essays, 3 hours."):"Second paper today. Attempt all 20; pens down at three hours.",min:x.kind==="essay"&&x.half?90:180,paper:x.id}))}
 function dayHours(d){const l=logs[d];if(!l)return null;if(l.realH!=null)return +l.realH;const b=Object.values(l.blocks||{});if(b.length)return b.reduce((s,x)=>s+(x.nostudy?0:+x.hours||0),0);return l.hours!=null?+l.hours:null}
 function dayAdmin(d){const l=logs[d];if(!l)return 0;return Object.values(l.blocks||{}).reduce((s,x)=>s+(x.nostudy?+x.hours||0:0),0)}
 /* sleep: "fell asleep at" is minutes after midnight; 12:00 or later means the evening before */
 function sleepMins(a,start){if(a==null||start==null)return null;return a>=720?1440-a+start:start-a}
 function monSatHours(sun){let s=0;for(let i=6;i>=1;i--)s+=dayHours(add(sun,-i))||0;return s}
 function lightEarned(d){return dow(d)===0&&d<=todayIST()&&monSatHours(d)>=RULES.sundayH}
+/* January rest (decided 2 Dec): 10 and 17 Jan mornings only; 30 and 31 Jan full break days */
+const HALFS={"2027-01-10":1,"2027-01-17":1},BREAKS={"2027-01-30":1,"2027-01-31":1};
 function autoKind(d,T){
   const t=testOn(d,T);
-  if(t){if(t.delhi&&t.date===t.orig)return "centre";return t.kind==="essay"?"essay":"gstest"}
+  if(t){if(t.delhi)return "centre";return t.kind==="essay"?"essay":"gstest"}
   if(TRAVEL[d])return "travel";
+  if(BREAKS[d])return "off";
+  if(HALFS[d])return "light";
   if(dow(d)===0&&lightEarned(d))return "light";
   return "normal";
 }

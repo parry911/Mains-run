@@ -34,6 +34,7 @@ function topicsFor(i,d,T){
   return allocFor(t,T)[d]||[];
 }
 function itemDone(i,d,T,l){
+  if(i.run){const x=runItems()[i.run];return !!(x&&x.done)}
   if(i.paper){const t=T.find(x=>x.id===i.paper);return !!(t&&t.written)}
   if(i.upload){const t=T.find(x=>x.id===i.upload);return !!(t&&t.uploaded)}
   if(i.prep){const list=topicsFor(i,d,T),tk=ticks(i.prep);return list.length>0&&list.every(n=>tk[n])}
@@ -44,7 +45,7 @@ function itemNeed(i,d,T,l){
   if(i.prep){const list=topicsFor(i,d,T),tk=ticks(i.prep);const open=list.filter(n=>!tk[n]).length;return list.length?Math.round(i.min*open/list.length):i.min}
   return i.min||0;
 }
-const RANK=i=>{const id=i.id;return id.startsWith("w-")?0:id.startsWith("rv-")?1:id.startsWith("up-")?2:id.startsWith("ep-")?3:id.startsWith("p-")?4:id.startsWith("cr-")?5:id==="law"||id==="cl"?6:id==="ca"?7:id==="news"?8:id==="review"?9:10};
+const RANK=i=>{const id=i.id;return id.startsWith("w-")?0:id.startsWith("r-")?1.5:id.startsWith("rv-")?1:id.startsWith("up-")?2:id.startsWith("ep-")?3:id.startsWith("p-")?4:id.startsWith("cr-")?5:id==="law"||id==="cl"?6:id==="ca"?7:id==="news"?8:id==="review"?9:10};
 /* study minutes still available today, from now */
 function remaining(p,l,mins){
   if(!p.segs)return 0;let rem=0;

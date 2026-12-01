@@ -1,5 +1,5 @@
 /* ---------- dates and time ---------- */
-const START="2026-11-09", END="2027-01-03", DAY=864e5;
+const START="2026-11-09", END="2027-01-31", DAY=864e5;
 const P=s=>{const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)};
 const F=t=>new Date(t).toISOString().slice(0,10);
 const add=(s,n)=>F(P(s)+n*DAY);

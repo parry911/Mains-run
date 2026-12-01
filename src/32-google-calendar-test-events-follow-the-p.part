@@ -3,7 +3,10 @@ const GCAL0={ST4:"bnqcirongrdkmepbl1o0v8r658",ST2:"a6u43q81krjog6jjf03vfeiruc",S
 const GSIG0={ST4:"2026-11-23|a",ST2:"2026-11-25|a",ST5:"2026-12-01|a",ST6:"2026-12-04|a",E2:"2026-12-05",E3:"2026-12-08",F1:"2026-12-13",F2:"2026-12-20",E4:"2026-12-23",F3:"2026-12-27",E5:"2026-12-30",F4:"2027-01-03"};
 const GC="Google Calendar",PLAN_URL="https://claude.ai/artifact/SoUNgwpovKoWycJGTuXkBB";
 const calTimed=t=>t.kind!=="essay"&&!t.flt;
-const calSig=t=>t.skipped?"skip":t.date+(calTimed(t)?"|"+(t.eve?"e":"a"):"");
+const calSig=t=>(t.skipped?"skip":t.date+(calTimed(t)?"|"+(t.eve?"e":"a"):""))+"|"+t.name.split(" · ")[0];
+/* plan items marked cal (mocks, the run review, the form, break days) get an all-day event that follows the item */
+const runCalSig=x=>x.drop||!x.d?"none":x.d+"|"+x.t;
+const runCalNew=x=>({summary:x.t,description:"From your plan ("+(WS[x.ws]||"")+").\n\nSynced from your plan: "+PLAN_URL,notificationLevel:"NONE",allDay:true,startTime:x.d+"T00:00:00",endTime:add(x.d,1)+"T00:00:00",useDefaultReminders:false});
 function calRec(id){const g=(plan.gcal||{})[id];return g?g:{ev:GCAL0[id]||null,sig:GSIG0[id]||null}}
 function calTimes(t){if(calTimed(t)){const a=t.eve?"18:30":"14:30",b=t.eve?"21:30":"17:30";return{startTime:t.date+"T"+a+":00",endTime:t.date+"T"+b+":00"}}return{allDay:true,startTime:t.date+"T00:00:00",endTime:add(t.date,1)+"T00:00:00"}}
 function calNew(t){
@@ -18,9 +21,10 @@ function calNew(t){
 let calBusy=false,calTimer=0,calSelf=false;
 function calSoon(ms){if(!canWrite||!window.claude||!window.claude.use)return;clearTimeout(calTimer);calTimer=setTimeout(calSync,ms||1500)}
 function calDiff(){return tests().filter(t=>{const r=calRec(t.id);if(calSig(t)===r.sig)return false;return !!r.ev||!t.done})}
+function calRunDiff(){return runAll().concat(Object.entries(runItems()).filter(([,x])=>x.drop).map(([id,x])=>Object.assign({},x,{id}))).filter(x=>x.cal).filter(x=>{const r=calRec("r:"+x.id);return runCalSig(x)!==r.sig&&(!!r.ev||runCalSig(x)!=="none")})}
 async function calSync(){
   if(calBusy){calSoon(3000);return}
-  const todo=calDiff();if(!todo.length)return;
+  const todo=calDiff(),rtodo=calRunDiff();if(!todo.length&&!rtodo.length)return;
   calBusy=true;
   let mcp=null;try{mcp=await window.claude.use("mcp")}catch(e){}
   if(!mcp){calBusy=false;return}
@@ -28,9 +32,17 @@ async function calSync(){
   for(const t of todo){const r=calRec(t.id),s=calSig(t);
     try{
       if(t.skipped){if(r.ev){try{await mcp.callTool(GC,"delete_event",{eventId:r.ev,notificationLevel:"NONE"})}catch(e){if(!e||e.code!=="tool_error")throw e}}upd[t.id]={ev:null,sig:s};names.push(t.name.split(" · ")[0]+" removed");continue}
-      if(r.ev){try{await mcp.callTool(GC,"update_event",Object.assign({eventId:r.ev,notificationLevel:"NONE"},calTimes(t)));upd[t.id]={ev:r.ev,sig:s};names.push(t.name.split(" · ")[0]+" → "+short(t.date));continue}catch(e){if(!e||e.code!=="tool_error")throw e}}
+      if(r.ev){try{await mcp.callTool(GC,"update_event",Object.assign({eventId:r.ev,notificationLevel:"NONE",summary:t.name},calTimes(t)));upd[t.id]={ev:r.ev,sig:s};names.push(t.name.split(" · ")[0]+" → "+short(t.date));continue}catch(e){if(!e||e.code!=="tool_error")throw e}}
       const res=await mcp.callTool(GC,"create_event",calNew(t));
       upd[t.id]={ev:(res&&res.payload&&res.payload.id)||null,sig:s};names.push(t.name.split(" · ")[0]+" → "+short(t.date));
+    }catch(e){err=e;break}
+  }
+  if(!err)for(const x of rtodo){const k="r:"+x.id,r=calRec(k),s=runCalSig(x);
+    try{
+      if(s==="none"){if(r.ev){try{await mcp.callTool(GC,"delete_event",{eventId:r.ev,notificationLevel:"NONE"})}catch(e){if(!e||e.code!=="tool_error")throw e}}upd[k]={ev:null,sig:s};names.push(x.t.slice(0,30)+" removed");continue}
+      const o=runCalNew(x);
+      if(r.ev){try{await mcp.callTool(GC,"update_event",{eventId:r.ev,notificationLevel:"NONE",summary:o.summary,allDay:true,startTime:o.startTime,endTime:o.endTime});upd[k]={ev:r.ev,sig:s};names.push(x.t.slice(0,30)+" → "+short(x.d));continue}catch(e){if(!e||e.code!=="tool_error")throw e}}
+      const res=await mcp.callTool(GC,"create_event",o);upd[k]={ev:(res&&res.payload&&res.payload.id)||null,sig:s};names.push(x.t.slice(0,30)+" → "+short(x.d));
     }catch(e){err=e;break}
   }
   calBusy=false;

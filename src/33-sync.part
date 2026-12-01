@@ -1,7 +1,7 @@
 /* ---------- sync ---------- */
 function sync(msg){$("sync").textContent=msg}
 async function boot(){
-  loadLocal();docState("plan/state",plan);Object.keys(logs).forEach(k=>docState("logs/"+k,logs[k]));render();
+  loadLocal();docState("plan/state",plan);docState("plan/run",run);Object.keys(logs).forEach(k=>docState("logs/"+k,logs[k]));render();
   const c=window.claude;if(!c||!c.use){sync("Saving on this device only.");return}
   sync("Connecting…");
   const timer=setTimeout(()=>{if(!live)sync("Can't reach the shared store yet. Changes are kept on this device.")},10000);
@@ -11,6 +11,12 @@ async function boot(){
     if(!d){clearTimeout(timer);sync(canWrite?"Saving on this device only.":"Read-only view.");render();return}
     db=d;
     db.doc("plan/state").onSnapshot(s=>{let ch=false;if(!s.exists&&!s.metadata.fromCache&&canWrite&&Object.values(plan).some(v=>v&&Object.keys(v).length)){docState("plan/state",{}).base={};savePlan(true)}if(s.exists){const nx=Object.assign({tests:{},tasks:{},days:{},topics:{},law:{},drop:{},rules:{}},fromStore("plan/state",s.data()));if(!same(nx,plan)){plan=nx;ch=true}}if(!s.metadata.fromCache){live=true;clearTimeout(timer);calSoon(4000);sync(canWrite?"Synced across your devices.":"Read-only view of Perry's plan.")}if(ch){saveLocal();render()}},e=>{clearTimeout(timer);sync("Shared store unavailable ("+e.code+"). Using this device.")});
+    /* plan/run: the plan items. Seeded from RUN0 the first time; newer seed rows are added, never overwriting his changes */
+    db.doc("plan/run").onSnapshot(s=>{
+      if(!s.exists){if(!s.metadata.fromCache&&canWrite){docState("plan/run",{}).base={};run={v:RUN_V,items:Object.assign(runSeed(),run.items||{})};saveRun()}return}
+      const nx=fromStore("plan/run",s.data());if(!nx.items)nx.items={};
+      if((nx.v||0)<RUN_V&&canWrite){const seed=runSeed();Object.keys(seed).forEach(k=>{if(!nx.items[k])nx.items[k]=seed[k]});nx.v=RUN_V;run=nx;saveRun();return}
+      if(!same(nx,run)){run=nx;saveLocal();render()}},e=>{});
     let pushed=false;
     db.collection("logs").onSnapshot(q=>{const m={};let ch=false;
       if(!pushed&&canWrite&&q.metadata&&q.metadata.fromCache===false){pushed=true;const have=new Set(q.docs.map(x=>x.id));Object.keys(logs).forEach(k=>{if(!have.has(k)){docState("logs/"+k,{}).base={};saveDoc("logs/"+k,logs[k])}})}
@@ -25,6 +31,11 @@ function chatDayText(d){const p=dayPlan(d,TS);if(!p.segs)return"";const B=(logs[
   return [nice(d)].concat(p.segs.map(s=>{const r=B[s.id];return rng(s.t,s.e)+"  "+(s.k==="break"?s.label:s.name)+(r?"  (logged "+hrs(+r.hours||0)+")":"")+(now>=s.t&&now<s.e?"  ← now":"")}),
     [hm(p.lights)+"  Lights out"]).join("\n")}
 window.MR=Object.freeze({dayText:d=>{try{return chatDayText(d)}catch(e){return ""}},bookText:()=>bookText(),
-  hasPlan:d=>!!aiOf(logs[d]||{}),canWrite:()=>canWrite,applyChange:(d,req)=>applyChange(d,req)});
-boot();
+  hasPlan:d=>!!aiOf(logs[d]||{}),canWrite:()=>canWrite,applyChange:(d,req)=>applyChange(d,req),
+  tests:()=>(TS||tests()).filter(t=>!t.done&&!t.opt).map(t=>({id:t.id,name:t.name.split(" · ")[0],date:t.date,delhi:!!t.delhi,kind:t.kind})),
+  planText:d=>{try{const R=runOn(d).filter(x=>x.ws!=="rest"),pool=runPool(todayIST()).filter(x=>!x.wait);
+    return (R.length?"His plan for "+nice(d)+" ("+hrs(runLoad(d)/60)+" of a "+hrs(runBudget(d)/60)+" budget):\n"+R.map(x=>"["+x.id+"] "+x.t+" · "+hrs((+x.min||0)/60)+(x.done?" · done":"")).join("\n"):"No plan items on "+nice(d)+".")+
+      (pool.length?"\nIn the list (missed or no day yet): "+pool.slice(0,10).map(x=>"["+x.id+"] "+x.t+" · "+hrs((+x.min||0)/60)+(x.by?" · by "+short(x.by):"")).join("; "):"")}catch(e){return ""}},
+  planOps:v=>{const r=planOps(v||{},todayIST());return r}});
+boot();setTimeout(()=>{try{mirrorSoon()}catch(e){}},6000);
 })();

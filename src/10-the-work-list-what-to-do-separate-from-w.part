@@ -18,7 +18,7 @@ function dayPlan(d,T){
   const schedMin=segs?studyMin+segs.filter(x=>x.k==="block"&&x.role==="news").reduce((s,x)=>s+x.e-x.t,0):studyMin;
   const p={d,kind,start:st,late:!!(b&&b.late),short,half,segs,lights:f?f.lights:null,studyMin,schedMin,custom:!!cu||!!AI,src:b?b.src:null,ai:AI||null};
   m[d]=p;
-  p.items=workItems(d,T,p);
+  p.items=workItems(d,T,p).concat(extraPapers(d,T,p));
   p.planned=p.items.reduce((s,i)=>s+(i.paper?0:i.min||0),0);
   return p;
 }
@@ -40,6 +40,8 @@ function workItems(d,T,p){
   const nextGS=pending.filter(t=>t.kind!=="essay"&&t.date>d);
   const blockMin=role=>segs?segs.filter(x=>x.k==="block"&&x.role===role).reduce((s,x)=>s+x.e-x.t,0):0;
   const sunday=dow(d)===0;
+  /* from 2 Dec the day's work comes from the plan (plan/run) */
+  if(d>=RUN_FROM){const R=runOn(d);if(R.length)return runWork(d,T,p,R)}
   if(kind==="off"||kind==="light")return out;
   if(kind==="centre"){if(tt)I({id:"w-"+tt.id,title:"Write "+tt.name,detail:"At the centre. Follow its clock; attempt all 20.",min:180,pri:0,kind:tt.kind,paper:tt.id});return out}
   if(kind==="gstest"&&tt){
@@ -49,7 +51,7 @@ function workItems(d,T,p){
     const ev=blockMin("eve");
     if(ev>0){const cl=Math.min(RULES.eveCA,ev);I({id:"cl",title:"CA notes or Law Optional, your pick",detail:behindNote(d),min:cl,kind:"law"});
       const nx=nextGS[0];if(nx&&ev-cl>=15)I({id:"p-"+nx.id,title:"Start "+nx.name,min:ev-cl,pri:0,kind:nx.kind,prep:nx.id})}
-    if(sunday)I({id:"review",title:"Sunday review",detail:"15 minutes on the Weeks tab",min:15,pri:2});
+    if(sunday)I({id:"review",title:"Sunday review",detail:"15 minutes on the Plan tab",min:15,pri:2});
     return out;
   }
   let cap=p.studyMin;
@@ -77,7 +79,7 @@ function workItems(d,T,p){
     if(d>=RULES.lawFrom){const nl=nextLaw();if(nl){I({id:"law",title:"Law Optional",detail:"Next: "+nl,min:RULES.law,kind:"law"});cap-=RULES.law}}
     const caLight=false;
     const cs=caStage();if(cs)I({id:"ca",title:"CA notes",detail:cs[1]+(caLight?" · goes in tonight's light block":""),min:RULES.ca,ca:cs[0]});
-    if(sunday){I({id:"review",title:"Sunday review",detail:"15 minutes on the Weeks tab",min:15,pri:2});cap-=15}
+    if(sunday){I({id:"review",title:"Sunday review",detail:"15 minutes on the Plan tab",min:15,pri:2});cap-=15}
   }
   cap=Math.max(0,cap);
   if(nextGS.length&&cap>=15){

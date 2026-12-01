@@ -1,0 +1,99 @@
+/* ---------- the plan to 31 Jan: every piece of work is one movable item (plan/run) ----------
+   The page, the nightly coach, the Sunday review and any chat read and write the same record, plan/run:
+   items.<id> = {d: day or "" (the list), t: title, ws: workstream, min: minutes, by: deadline, done: day it was done,
+   was: the day it was first planned on, wait: true while it waits for something (an MGP copy), drop: true if dropped}.
+   Rules: a day never gets more than its budget; missed work goes back to the list, never onto tomorrow;
+   the list is fitted into days with room, earliest deadline first, and what can't fit before its deadline is said plainly. */
+const RUN_FROM="2026-12-02";
+let run={v:0,items:{}};
+const WS={gs:"Mains GS",ca:"Current affairs",law:"Law Optional",write:"Answer writing",csat:"CSAT",col:"Collation",cycle:"Subject cycle",mock:"Mock",essay:"Essay",job:"One-time job",mgp:"MGP copy",pyq:"PYQ pointers",review:"Review",rest:"Rest"};
+const WS_ORDER=["review","mock","essay","gs","cycle","col","csat","ca","pyq","law","write","mgp","job","rest"];
+function runSeed(){const o={};RUN0.forEach(x=>{const y=Object.assign({},x);delete y.id;o[x.id]=y});return o}
+function runItems(){return run.items||{}}
+function runAll(){return Object.entries(runItems()).map(([id,x])=>Object.assign({},x,{id})).filter(x=>!x.drop)}
+function runOrder(a,b){return WS_ORDER.indexOf(a.ws)-WS_ORDER.indexOf(b.ws)||(a.id<b.id?-1:a.id>b.id?1:0)}
+function runOn(d){return runAll().filter(x=>x.d===d).sort(runOrder)}
+function runLoad(d){return runOn(d).reduce((s,x)=>s+(+x.min||0),0)}
+function runBudget(d,T){const k=dayKind(d,T||TS||tests());return RUN_BUDGET[k]!=null?RUN_BUDGET[k]:RUN_BUDGET.normal}
+const byKey=x=>x.by||"9999-12-31";
+/* the list: work with no day yet, and work whose day passed without being done */
+function runPool(today){return runAll().filter(x=>!x.done&&x.ws!=="rest"&&(!x.d||x.d<today)).sort((a,b)=>byKey(a)<byKey(b)?-1:byKey(a)>byKey(b)?1:(a.d||"9")<(b.d||"9")?-1:(a.d||"9")>(b.d||"9")?1:runOrder(a,b))}
+function runSub(x){return (WS[x.ws]||"")+(x.min?" · "+hrs(x.min/60):"")+(x.by&&x.ws!=="mock"?" · by "+short(x.by):"")+(x.was&&x.was!==x.d?" · was "+short(x.was):"")}
+function saveRun(noRender){saveLocal();if(!noRender)render();saveDoc("plan/run",run);mirrorSoon();calSoon()}
+function setRun(id,f,noRender){const items=Object.assign({},runItems()),o=Object.assign({},items[id]||{});
+  Object.keys(f).forEach(k=>{if(f[k]==null)delete o[k];else o[k]=f[k]});items[id]=o;run=Object.assign({},run,{items});saveRun(noRender)}
+function moveRun(id,to,noRender){const x=runItems()[id];if(!x)return;const f={d:to||""};if(x.d&&x.d!==to&&!x.was)f.was=x.d;if(to&&x.wait)f.wait=null;setRun(id,f,noRender)}
+function doneRun(id,on,d,noRender){setRun(id,{done:on?(d&&d<=todayIST()?d:todayIST()):null},noRender)}
+function addRun(t,min,d,ws,by){const id="add-"+Date.now().toString(36)+Math.floor(Math.random()*36).toString(36);
+  const o={t:String(t||"").slice(0,160),min:Math.max(0,Math.min(720,Math.round(+min||0))),d:d||"",ws:WS[ws]?ws:"job"};if(by)o.by=by;setRun(id,o);return id}
+/* share of a day's plan that got done: the ticked items, or the hours he logged if that is more */
+function runPct(d){const xs=runOn(d).filter(x=>x.min>0),all=xs.reduce((s,x)=>s+x.min,0);if(!all)return null;
+  return Math.max(xs.filter(x=>x.done).reduce((s,x)=>s+x.min,0)/all,(dayHours(d)||0)*60/all)}
+/* burnout guard: after two working days under 70% done, the next day is revision only */
+function revisionOnly(d,T){const prev=[];
+  for(let k=1;k<=7&&prev.length<2;k++){const e=add(d,-k);if(e<RUN_FROM)break;const kd=dayKind(e,T);if(kd!=="normal")continue;const p=runPct(e);if(p!=null)prev.push([e,p])}
+  return prev.length===2&&prev.every(x=>x[1]<.7)?prev:null}
+/* fit the list into days with room: earliest deadline first, never past a day's budget or the deadline, never on a break day.
+   It only proposes; nothing moves until he says yes. */
+function runFill(from,to,T){
+  const room={},placed=[],left=[];for(let d=from;d<=to;d=add(d,1))room[d]=runBudget(d,T)-runLoad(d);
+  runPool(from).forEach(x=>{
+    if(x.wait){left.push({x,why:"waiting: tap “It's back” when it is"});return}
+    let put=null;for(let d=from;d<=to&&(!x.by||d<=x.by);d=add(d,1)){if(room[d]>=x.min&&dayKind(d,T)!=="off"){put=d;break}}
+    if(put){room[put]-=x.min;placed.push({x,d:put})}
+    else left.push({x,why:x.by&&x.by<from?"its deadline ("+short(x.by)+") has passed":x.by&&x.by<=to?"no day with "+hrs(x.min/60)+" free before "+short(x.by):"no day with "+hrs(x.min/60)+" free in these days"})});
+  return{placed,left};
+}
+/* the work list (to-do) of a day that has plan items: its papers, the newspaper, then the plan */
+function runWork(d,T,p,R){
+  const out=[],I=o=>{out.push(Object.assign({pri:1,min:0,kind:"daily"},o))},kind=p.kind,tt=testOn(d,T),segs=p.segs;
+  const blockMin=role=>segs?segs.filter(x=>x.k==="block"&&x.role===role).reduce((s,x)=>s+x.e-x.t,0):0;
+  if(tt&&(kind==="centre"||kind==="gstest"))I({id:"w-"+tt.id,title:"Write "+tt.name,detail:kind==="centre"?"At the centre. Follow its clock; attempt all 20.":"Attempt all 20. Pens down at three hours.",min:180,pri:0,kind:tt.kind,paper:tt.id});
+  if(tt&&kind==="essay")I({id:"w-"+tt.id,title:"Write "+tt.name,detail:tt.half?"One essay, 90 minutes, hard timer.":"Two essays, equal time.",min:tt.half?90:180,pri:0,kind:"essay",paper:tt.id});
+  if(kind==="normal"||kind==="gstest"||kind==="essay"){I({id:"news",title:"Newspaper",detail:"With breakfast, quick read",min:blockMin("news")||RULES.news});
+    const gs=segs&&segs.find(x=>x.tick==="gym");if(gs)I({id:"gym",title:/home/i.test(gs.label)?"Home workout":"Gym",detail:"Skipped it? That hour is rest.",pri:2})}
+  R.filter(x=>x.ws!=="rest").forEach(x=>I({id:"r-"+x.id,title:x.t,min:+x.min||0,pri:x.ws==="job"?1:0,kind:x.ws==="law"?"law":x.ws==="essay"?"essay":"daily",run:x.id}));
+  return out;
+}
+
+/* ---------- moving one plan item ---------- */
+function nextRoom(id,from,T){const x=runItems()[id];if(!x)return null;for(let d=from;d<=END;d=add(d,1)){if(dayKind(d,T)==="off")continue;if(runBudget(d,T)-runLoad(d)+(x.d===d?+x.min||0:0)>=(+x.min||0))return d}return null}
+function openRunMove(id){
+  const x=runItems()[id];if(!x||!canWrite)return;const T=TS,td=todayIST(),tm=add(td,1);
+  const dIn=el("input",{type:"date",id:"rmDate",min:START,max:END,value:x.d&&x.d>=td?x.d:tm,"aria-label":"Day"});
+  const mIn=el("input",{type:"number",id:"rmMin",min:"0",max:"720",step:"15",value:String(+x.min||0),style:"width:90px"});
+  const note=el("p",{class:"note",style:"margin:0"});
+  const show=()=>{const d=dIn.value;if(!d){note.textContent="";return}const b=runBudget(d,T),l=runLoad(d)-(x.d===d?+x.min||0:0)+(+mIn.value||0);
+    note.textContent=nice(d)+": "+hrs(l/60)+" planned of "+hrs(b/60)+(l>b?". Over by "+hrs((l-b)/60)+": something else on that day would have to move.":".")};
+  dIn.oninput=show;mIn.oninput=show;
+  const go=(to,extra)=>{closeSheet();const f=Object.assign({},extra||{});const m=Math.round(+mIn.value);if(m>=0&&m!==(+x.min||0))f.min=m;if(Object.keys(f).length)setRun(id,f,true);moveRun(id,to)};
+  const nr=nextRoom(id,tm,T);
+  const chips=el("div",{class:"chips"},[tm,add(tm,1)].map(d=>el("button",{onclick:()=>{dIn.value=d;show()}},nice(d))),nr&&nr!==tm&&nr!==add(tm,1)?el("button",{onclick:()=>{dIn.value=nr;show()}},"Next day with room: "+short(nr)):null);
+  openSheet([el("div",{},el("span",{class:"label"},(WS[x.ws]||"")+(x.d?" · "+nice(x.d):" · in the list")),el("h3",{},x.t)),
+    chips,el("div",{class:"row",style:"gap:10px"},dIn,el("label",{for:"rmMin",class:"note"},"Minutes"),mIn),note,
+    el("div",{class:"btns"},el("button",{onclick:()=>go("")},"Back to the list"),
+      x.done?el("button",{onclick:()=>{closeSheet();doneRun(id,false)}},"Not done"):el("button",{onclick:()=>{closeSheet();doneRun(id,true,x.d)}},"Done"),
+      el("button",{onclick:()=>{closeSheet();setRun(id,{drop:true})}},"Drop it"),
+      el("button",{class:"primary",onclick:()=>{if(dIn.value)go(dIn.value)}},"Move"))],"Move a plan item");
+  show();
+}
+function openRunAdd(d){
+  if(!canWrite)return;
+  const tIn=el("input",{type:"text",id:"raT",placeholder:"What it is",maxlength:"160"}),mIn=el("input",{type:"number",id:"raM",min:"0",max:"720",step:"15",value:"60",style:"width:90px"});
+  const dIn=el("input",{type:"date",id:"raD",min:START,max:END,value:d||""}),bIn=el("input",{type:"date",id:"raB",min:START,max:"2027-05-23"});
+  const wsIn=el("select",{id:"raW"},Object.keys(WS).filter(k=>k!=="rest").map(k=>el("option",{value:k},WS[k])));wsIn.value="job";
+  openSheet([el("div",{},el("span",{class:"label"},"Add to the plan"),el("h3",{},"New piece of work")),
+    el("div",{class:"field"},el("label",{class:"label",for:"raT"},"What"),tIn),
+    el("div",{class:"row",style:"gap:10px;flex-wrap:wrap"},el("label",{class:"note",for:"raW"},"Kind"),wsIn,el("label",{class:"note",for:"raM"},"Minutes"),mIn),
+    el("div",{class:"row",style:"gap:10px;flex-wrap:wrap"},el("label",{class:"note",for:"raD"},"Day (empty = the list)"),dIn),
+    el("div",{class:"row",style:"gap:10px;flex-wrap:wrap"},el("label",{class:"note",for:"raB"},"Deadline (optional)"),bIn),
+    el("div",{class:"btns"},el("button",{onclick:closeSheet},"Cancel"),el("button",{class:"primary",onclick:()=>{if(!tIn.value.trim())return;closeSheet();addRun(tIn.value.trim(),mIn.value,dIn.value,wsIn.value,bIn.value)}},"Add"))],"Add to the plan");
+}
+function openRunFill(from,to){
+  const T=TS,f=runFill(from,to,T);
+  const L=(a,fn)=>el("ul",{class:"args"},a.map(fn));
+  openSheet([el("div",{},el("span",{class:"label"},"The list into "+short(from)+" – "+short(to)),el("h3",{},f.placed.length?f.placed.length+(f.placed.length===1?" item fits":" items fit"):"Nothing fits")),
+    f.placed.length?L(f.placed,o=>el("li",{},el("b",{},nice(o.d)+": "),o.x.t+" ("+hrs(o.x.min/60)+")")):null,
+    f.left.length?el("div",{},el("span",{class:"label"},"Doesn't fit"),L(f.left,o=>el("li",{class:"bad"},el("b",{},o.x.t+": "),o.why))):null,
+    el("div",{class:"btns"},el("button",{onclick:closeSheet},"Cancel"),f.placed.length&&canWrite?el("button",{class:"primary",onclick:()=>{closeSheet();f.placed.forEach(o=>moveRun(o.x.id,o.d,true));render()}},"Put them on those days"):null)],"Fit the list into days");
+}

@@ -1,0 +1,53 @@
+/* ---------- the Plan tab: a week of the plan, the list, and how the plan works ---------- */
+let wkOff=0;
+function renderPlan(T,today){
+  const box=$("planbox");if(!box)return;box.textContent="";
+  const base=clampDay(today<RUN_FROM?RUN_FROM:today),mon=add(add(base,-((dow(base)+6)%7)),7*wkOff),sun=add(mon,6);
+  const nav=el("div",{class:"row",style:"justify-content:space-between;margin:0 0 10px"},
+    el("button",{class:"mini","aria-label":"Earlier week",disabled:mon<=RUN_FROM,onclick:()=>{wkOff--;renderPlan(TS,todayIST())}},"‹"),
+    el("b",{},short(mon)+" – "+short(sun)+(wkOff===0?" · this week":wkOff===1?" · next week":"")),
+    el("button",{class:"mini","aria-label":"Later week",disabled:sun>=END,onclick:()=>{wkOff++;renderPlan(TS,todayIST())}},"›"));
+  box.append(el("div",{class:"pagehead",style:"margin-top:30px"},el("h2",{},"The plan"),el("span",{class:"label"},"to 31 Jan")),nav);
+  for(let d=mon;d<=sun;d=add(d,1)){if(d<RUN_FROM||d>END)continue;
+    const p=dayPlan(d,T),R=runOn(d),b=runBudget(d,T),l=runLoad(d),tt=testsOn(d,T),pct=b?Math.min(100,Math.round(l/b*100)):0;
+    const head=el("div",{class:"row",style:"justify-content:space-between;gap:8px"},
+      el("button",{class:"linkish",style:"font-weight:600",onclick:()=>go(d)},nice(d)),
+      el("span",{class:"note"},(tt.length?tt.map(x=>x.name.split(" · ")[0]).join(" + ")+" · ":"")+KIND_LABEL[p.kind]+(b?" · "+hrs(l/60)+" of "+hrs(b/60):"")+(l>b?" · over by "+hrs((l-b)/60):"")));
+    const card=el("div",{class:"planday"+(d===today?" istoday":"")+(l>b?" over":"")},head,b?el("div",{class:"meter",role:"img","aria-label":pct+"% of the day's budget planned"},el("i",{style:"width:"+pct+"%"+(l>b?";background:var(--late)":"")})):null);
+    const ul=el("ul",{class:"todo"});
+    R.filter(x=>x.ws!=="rest").forEach(x=>{const cid="pl-"+x.id;
+      ul.append(el("li",{class:x.done?"done":""},el("input",{type:"checkbox",id:cid,checked:!!x.done,disabled:!canWrite,onchange:e=>doneRun(x.id,e.target.checked,d)}),
+        el("label",{for:cid},x.t,el("span",{class:"sub"},runSub(x))),
+        canWrite?el("button",{class:"mini",style:"margin-left:auto;flex:none","aria-label":"Move: "+x.t,onclick:()=>openRunMove(x.id)},"Move"):null))});
+    if(R.some(x=>x.ws==="rest"))ul.append(el("li",{},el("span",{},R.find(x=>x.ws==="rest").t)));
+    if(!R.length&&d>=RUN_FROM)ul.append(el("li",{},el("span",{class:"note"},"Nothing planned.")));
+    card.append(ul);
+    if(canWrite&&d>=today)card.append(el("button",{class:"linkish",onclick:()=>openRunAdd(d)},"+ Add to "+short(d)));
+    box.append(card);
+  }
+  /* the list */
+  const pool=runPool(today),waiting=pool.filter(x=>x.wait),open=pool.filter(x=>!x.wait);
+  const ls=el("div",{class:"planday"},el("div",{class:"row",style:"justify-content:space-between"},el("b",{},"The list"),el("span",{class:"note"},open.length?open.length+" to place · "+hrs(open.reduce((s,x)=>s+(+x.min||0),0)/60):"Nothing to place")));
+  const lu=el("ul",{class:"todo"});
+  open.concat(waiting).forEach(x=>{const cid="pq-"+x.id;
+    lu.append(el("li",{},el("input",{type:"checkbox",id:cid,checked:false,disabled:!canWrite,onchange:e=>doneRun(x.id,e.target.checked)}),
+      el("label",{for:cid},x.t,el("span",{class:"sub"},(x.d&&x.d<today?"Missed "+short(x.d)+" · ":"")+runSub(x).replace(/ · was [^·]+$/,"")+(x.wait?" · waiting":""))),
+      canWrite&&x.wait?el("button",{class:"mini",style:"flex:none",onclick:()=>setRun(x.id,{wait:null})},"It's back"):null,
+      canWrite?el("button",{class:"mini",style:"margin-left:auto;flex:none","aria-label":"Put on a day: "+x.t,onclick:()=>openRunMove(x.id)},"Put on a day"):null))});
+  ls.append(lu);
+  const nm=add(base,1),ns=add(nm,6>diff(nm,END)?diff(nm,END):6);
+  if(canWrite&&open.length)ls.append(el("div",{class:"row",style:"gap:8px;margin-top:8px"},el("button",{class:"mini primary",onclick:()=>openRunFill(nm,ns)},"Fit the list into "+short(nm)+" – "+short(ns)),el("button",{class:"linkish",onclick:()=>openRunAdd("")},"+ Add to the list")));
+  box.append(ls);
+  box.append(el("details",{class:"planday"},el("summary",{},el("b",{},"How the plan works")),
+    el("ul",{class:"args"},PLAN_RULES.map(t=>el("li",{},t)))));
+}
+const PLAN_RULES=[
+  "Every piece of work to 31 Jan is one item on a day, or in the list. Anything can be moved: tap Move, or tell the Change box, the nightly coach, the Sunday review or any chat.",
+  "Each day has a budget: 9.5 h on a normal day, 6.5 h around a paper (the paper's 3 h on top), 2 h on a Delhi day, 3 h on a travel day back, a morning (about 5.5 h) on 10 and 17 Jan, nothing on 30–31 Jan. A day never gets more than its budget.",
+  "Work not done on its day goes back to the list. It is never piled onto tomorrow. Sundays, the review fits the list into the next week's free room, earliest deadline first, and says plainly what can't fit before its deadline.",
+  "Two days under 70% done: the next day is revision only (new learning moves to the list).",
+  "Weekly rest in January: 10 and 17 Jan are mornings only (CA and CSAT, then the afternoon off; on 10 Jan the run review at midday). 24 Jan: the mock, CA and CSAT, evening off. No rest day 20–29 Jan: 30 and 31 Jan are full break days instead.",
+  "The Law item is for Duet's next topic when one is ready (attach the files, quick check, approve the Notion write). If none is ready, that time goes to the day's main work.",
+  "December stays as the Mains template: GS study, CA 1 h, Law 1 h, answer writing 30 min. Light Sunday still applies: 54 h Mon–Sat earns a half-day Sunday.",
+  "Mains stops after 10 Jan. CSAT is 1.5 h every day 5–29 Jan; if January gets squeezed, cut from the end, never the maths."
+];

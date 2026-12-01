@@ -3,12 +3,12 @@ let TS=null;
 let rq=0;const dirty=new Set();
 function render(){if(rq)return;rq=setTimeout(()=>{rq=0;renderAll()},40)}
 function isShown(v){return view===v||(wideMQ.matches&&v==="today")}
-function drawView(v,T,real){switch(v){case"today":renderDay(T);break;case"log":renderLog(T);break;case"tests":renderTests(T,real);break;case"calendar":renderStrip(T,real);renderWeek(T,real);break;case"law":renderLaw(T,real);break;case"jobs":renderTasks(real);renderRules()}}
+function drawView(v,T,real){switch(v){case"today":renderDay(T);break;case"log":renderLog(T);break;case"tests":renderTests(T,real);break;case"calendar":renderStrip(T,real);renderWeek(T,real);renderPlan(T,real);break;case"law":renderLaw(T,real);break;case"jobs":renderTasks(real);renderRules()}}
 function drawDirty(){if(!TS)return;const real=todayIST();[...dirty].forEach(v=>{if(isShown(v)){dirty.delete(v);drawView(v,TS,real)}})}
 function renderAll(){
   clearTimeout(rq);rq=0;
   RULES=Object.assign({},R0,plan.rules||{});
-  TS=tests();MEMO=new WeakMap();ALLOC=new WeakMap();
+  TS=tests();TRAVEL=travelMap(TS);MEMO=new WeakMap();ALLOC=new WeakMap();
   const T=TS,real=todayIST();
   renderBand(T,real);renderNow();renderAlerts(T,real);
   ["today","log","tests","calendar","law","jobs"].forEach(v=>{if(isShown(v)){dirty.delete(v);drawView(v,T,real)}else dirty.add(v)});

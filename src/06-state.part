@@ -4,8 +4,9 @@ let logs={};
 let canWrite=true, db=null, live=false;
 let sel=clampDay(todayIST());
 const LS="mains-run-v2";
-function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s){plan=Object.assign(plan,s.plan||{});logs=s.logs||logs}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({plan,logs}))}catch(e){}}
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s){plan=Object.assign(plan,s.plan||{});logs=s.logs||logs;if(s.run&&s.run.items&&(s.run.v||0)>=RUN_V)run=s.run}}catch(e){}
+  if(!Object.keys(run.items||{}).length)run={v:RUN_V,items:runSeed()}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({plan,logs,run}))}catch(e){}}
 
 function tests(over){
   const o=over||plan.tests||{};

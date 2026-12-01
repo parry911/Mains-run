@@ -223,7 +223,7 @@ details.chg{position:relative}
 .chgbox{display:flex;flex-direction:column;gap:8px;padding:10px 0 4px}
 .chgbox input{width:auto}
 .todo{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
-.todo li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:start;padding:11px 2px;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.35}
+.todo li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 2px;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.35}
 .todo label{cursor:pointer;min-width:0}
 .todo li.done label{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
 .todo .sub{display:block;font-size:13px;color:var(--muted);text-decoration:none;margin-top:2px}
@@ -343,6 +343,15 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
 #day .tt li{grid-template-columns:48px minmax(0,1fr) auto}
 #day .tt li.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #day .tt li.tap:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#day button.linkish,#planbox button.linkish,.linkish{background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:4px 0;font:500 13.5px/1.3 var(--body);color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.planday{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.planday.istoday{border-color:var(--accent)}
+.planday.over{border-color:var(--late)}
+.planday .meter{margin:8px 0 2px}
+.planday .todo li{padding:8px 2px}
+.planday summary{cursor:pointer}
+.todo li .sub{display:block}
+.runfoot>p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-right:90px}
 </style>
 
 <div class="app">
@@ -352,7 +361,7 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
     <button class="t-today" data-v="today" role="tab">Today</button>
     <button data-v="log" role="tab">Log</button>
     <button data-v="tests" role="tab">Tests</button>
-    <button data-v="calendar" role="tab">Weeks</button>
+    <button data-v="calendar" role="tab">Plan</button>
     <button data-v="law" role="tab">Law</button>
     <button data-v="jobs" role="tab">More</button>
   </nav>
@@ -363,16 +372,17 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
       <div class="pagehead"><h2>Tests</h2><span class="label" id="moveCount"></span></div>
       <div id="gs1run"></div>
       <ul class="tests" id="tests"></ul>
-      <p class="note" style="margin:12px 0 0">Replanned 16 Nov. Copies must reach ForumIAS within 3 weeks of each test's release, and every sectional now lands inside its window; ST2 (window 27 Nov) is on 25 Nov with a spare day after it. GS1 gets one week, 5–11 Dec. Spare days on 20 and 26 Nov catch a slipped test, or go to CA catch-up if nothing slipped; when you move a sectional, later ones shift only if they get squeezed.</p>
+      <p class="note" style="margin:12px 0 0">Replanned 2 Dec for the run to 31 Jan. Every test can move, Delhi ones too (their date is the centre's, so check with ForumIAS first). When you move a sectional, later ones shift only if they get squeezed. Two essays a day on 6 and 7 Jan, 90 minutes each. Mains stops after 10 Jan; prelims is Sun 23 May.</p>
     </section>
     <section class="page" data-view="calendar" hidden>
-      <div class="pagehead"><h2>9 Nov – 3 Jan</h2><span class="label">Tap a day</span></div>
+      <div class="pagehead"><h2>9 Nov – 31 Jan</h2><span class="label">Tap a day</span></div>
       <div class="weekdays"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
       <div class="strip" id="strip"></div>
       <div class="legend">
         <em style="--kc:var(--gs1)">GS1</em><em style="--kc:var(--gs2)">GS2</em><em style="--kc:var(--gs3)">GS3</em><em style="--kc:var(--gs4)">GS4</em><em style="--kc:var(--essay)">Essay</em><em style="--kc:var(--muted)">Travel / light / off</em>
       </div>
       <div id="week" style="margin-top:22px"></div>
+      <div id="planbox"></div>
     </section>
     <section class="page" data-view="law" id="lawcard" hidden></section>
     <section class="page" data-view="jobs" hidden>
@@ -381,6 +391,7 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
         <h2 style="margin:4px 0 10px">My system</h2>
         <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:9px;line-height:1.45">
           <li><b>Today</b> builds your day from the time you wake. Gurbani lands in the morning or the evening on its own. Blocks are just study blocks; you decide what goes in them.</li>
+          <li><b>Plan</b> holds every piece of work to 31 Jan, day by day, with a budget per day and a list for work that slipped or has no day yet. Anything moves: tap Move, or tell the Change box, the coach or any chat.</li>
           <li><b>Log</b> what really happened, honestly. The coach and the Sunday review read it.</li>
           <li><b>SOS</b> (red button, bottom right, on every tab): <i>I can't study</i>, <i>Junk food craving</i> and <i>Urge hit</i> open a live chat with Claude. <i>Junk food craving</i> is your craving coach, the same one the SOS app's coach button opens. Food logging, your streak and the freedom fund live in the SOS app, which syncs here every night.</li>
           <li><b>9:16 pm, nightly coach:</b> a push on your phone. Open it and reply with tomorrow's first action.</li>
