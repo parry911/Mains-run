@@ -71,7 +71,7 @@ const PLAN_RULES=[
   "Work not done on its day goes back to the list. It is never piled onto tomorrow. Sundays, the review fits the list into the next week's free room, earliest deadline first, and says plainly what can't fit before its deadline.",
   "Two days under 70% done: the next day is revision only (new learning moves to the list).",
   "Weekly rest in January: 10 and 17 Jan are mornings only (CA and CSAT, then the afternoon off; on 10 Jan the run review at midday). 24 Jan: the mock, CA and CSAT, evening off. No rest day 20–29 Jan: 30 and 31 Jan are full break days instead.",
-  "The Law item is for Duet's next topic when one is ready (attach the files, quick check, approve the Notion write). If none is ready, that time goes to the day's main work.",
+  "Law Optional (Short Plus, 29 topics): one topic on its day. Start the Duet run in the morning (source chapter and answer matrix attached), then check its report and approve the Notion write in the Law hour. Days without a Law topic give that hour to the main work. The schedule needs about 5 topics a week, so it holds only if Duet's usage allows; Contracts topic 7 (4 Dec) measures that.",
   "December stays as the Mains template: GS study, CA 1 h, Law 1 h, answer writing 30 min. Light Sunday still applies: 54 h Mon–Sat earns a half-day Sunday.",
   "Mains stops after 10 Jan. CSAT is 1.5 h every day 5–29 Jan; if January gets squeezed, cut from the end, never the maths."
 ];

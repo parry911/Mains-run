@@ -27,8 +27,9 @@ CA_MONTH = {**{d: "May (50 pages left)" for d in range(2, 6)}, **{d: "June" for 
             **{d: "July" for d in range(15, 24)}, **{d: "August" for d in range(24, 32)}}
 def ca_dec(day, mins=60):
     it(D(12, day), "ca", mins, "CA notes: %s, about %d pages" % (CA_MONTH[day], round(15 * mins / 60)), learn=True)
-def law(d, mins=60, t="Law: Duet's next topic, if one is ready"):
-    it(d, "law", mins, t)
+def law(d, mins=60, t=None):
+    """Law time goes only on days that carry a Law topic (LAW_SCHED below); other days' Law hour goes to the main work"""
+    if t: it(d, "law", mins, t)
 def wr(d):
     it(d, "write", 30, "Answer writing: 3 questions, compared with a topper's copy")
 GS_BY = [("2026-12-03", "2026-12-03"), ("2026-12-13", "2026-12-13"), ("2026-12-20", "2026-12-20"), ("2026-12-27", "2026-12-27"), ("2027-01-05", "2027-01-05")]
@@ -67,8 +68,7 @@ for day, t in DEC_NORMAL.items():
     gs(D(12, day), t, learn=not t.startswith("GS1 revision") and not t.startswith("GS3 revision"))
     ca_dec(day); wr(D(12, day))
     if day not in (7, 9): law(D(12, day))
-law(D(12, 7), 60, "Law: compare Duet's topic 6 answer matrix with your own")
-law(D(12, 9), 60, "Law: run Contracts topic 7 and note the weekly usage meter before and after")
+law(D(12, 6), 60, "Law: compare Duet's topic 6 answer matrix with your own")
 # paper days
 gs(D(12, 8), "GS1 topic 4: world history, then revise topics 1–3 before GS1 part 1", learn=False); ca_dec(8, 30); law(D(12, 8), 30)
 gs(D(12, 11), "GS1 topics 7–8: resources, geophysical phenomena; revise 5–6 before GS1 part 2", learn=False); ca_dec(11, 30); law(D(12, 11), 30)
@@ -157,7 +157,7 @@ JOBS = [
     (D(12, 4), 45, "Book Delhi travel and stays (13, 20, 27 Dec, 3 Jan)", "2026-12-06"),
     (D(12, 5), 15, "Confirm the GS3 Delhi date (26 or 27 Dec); move it on the Tests tab if it's the 26th", "2026-12-06"),
     (D(12, 5), 10, "Ask Mum for the first 7 Torts topics", "2026-12-06"),
-    (D(12, 9), 15, "Decide on renewing the other Claude account", "2026-12-09"),
+    (D(12, 9), 15, "Decide: renew the other Claude account for a month to run the Law topics (the Law schedule needs about 5 topics a week)", "2026-12-09"),
     (D(12, 10), 15, "Check whether GS4 part 2 on 5 Jan is still evaluated", "2026-12-10"),
     (D(12, 31), 60, "Signature scan, OTR profile, centre choice", "2026-12-31"),
     (D(1, 4), 30, "Print CSAT past papers 2011–2025 and OMR sheets", "2027-01-04"),
@@ -177,11 +177,25 @@ it(D(1, 9), "pyq", 30, "PRELIMS POINTERS: review the environment test page (30 m
 it(D(1, 12), "pyq", 90, "PRELIMS POINTERS: review the cut list, part 1", by="2027-01-15")
 it(D(1, 14), "pyq", 90, "PRELIMS POINTERS: review the cut list, part 2", by="2027-01-15")
 
+# ---- Law Optional, Short Plus route (finalised 2 Dec): 29 topics, one a day on its day. Start the Duet run in the
+#      morning (about 1.5 h in the background), check its report and approve the Notion write in the Law hour.
+#      About 5 topics a week: more than one account's weekly usage can carry next to the coaches and chats. ----
+LAW_SCHED = (
+    [(D(12, d), "Contracts topic %d" % n) for d, n in zip([4, 5, 7, 9, 10, 12, 14], range(7, 14))] +
+    [(D(12, d), "Torts topic %d" % n) for d, n in zip([15, 16, 18, 22, 23, 24, 25], range(1, 8))] +
+    [(D(12, d) if d > 3 else D(1, d), "Torts topic %d" % n) for d, n in zip([26, 28, 29, 30, 31, 1, 2], range(8, 15))] +
+    [(D(1, d), "Contemporary topic %d" % n) for d, n in zip([8, 9, 11, 12, 13, 14, 15, 16], range(1, 9))])
+for d, topic in LAW_SCHED:
+    extra = (" (note the weekly usage meter before and after: this run sets the pace)" if topic == "Contracts topic 7" else
+             " (needs Mum's material)" if not topic.startswith("Contracts") else "")
+    it(d, "law", 60, "Law · %s: start the Duet run in the morning; check it and approve the Notion write in the Law hour%s" % (topic, extra), by="2027-01-19")
+it(D(12, 5), "law", 10, "Law: read topic 7's cost on the weekly meter; over 20% of a week per topic means the Law items need re-spacing (tell the coach)")
+it(D(12, 16), "job", 10, "Ask Mum for Torts topics 8–14 (needed from 26 Dec)", by="2026-12-20")
+it(D(12, 23), "job", 10, "Ask Mum for the 8 Contemporary topics (needed from 8 Jan)", by="2026-12-31")
+it(D(1, 18), "law", 120, "Law: check the old fixes for the 8 International Law briefs against live Notion", by="2027-01-19")
+
 # ---- the list: work with no fixed day yet; the Sunday fill puts it on days with room ----
 LIST = [
-    ("law", 10, "Ask Mum for the other 7 Torts topics", "2026-12-20"),
-    ("law", 15, "Set the Law dates once topic 7's usage is known", "2026-12-16"),
-    ("law", 120, "Check the old fixes for the 8 International Law briefs against Notion (any spare day)", "2027-01-19"),
     ("mgp", 60, "MGP copy: GS3 part 2 (when it's back): read it, then the Test analysis row", "", True),
     ("mgp", 60, "MGP copy: GS2 part 2 (when it's back)", "", True),
     ("mgp", 60, "MGP copy: GS4 part 1 (when it's back)", "", True),

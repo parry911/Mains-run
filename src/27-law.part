@@ -4,7 +4,7 @@ function renderLaw(T,today){
   const left=lawLeft(),mins=runAll().filter(x=>x.ws==="law"&&x.d&&x.d>=today&&!x.done).reduce((s,x)=>s+(+x.min||0),0);
   const per=left?Math.round(mins/left):0;
   box.append(el("div",{class:"dayhead"},el("h2",{style:"font-size:20px"},"Law Optional pipeline"),el("span",{class:"label"},(LAW_TOTAL-left)+" of "+LAW_TOTAL+" topics done")),
-    el("p",{class:per&&per<30?"lawwarn":"muted",style:"margin:0 0 12px"},left?left+" topics left on the Short Plus route. The plan has about "+hrs(mins/60)+" of Law time from today to 19 Jan: "+per+" min per topic (each needs 30–60 min of your time, when Duet's usage allows). Crimes is off the route for now: Raj's notes are due 31 Jan, read after prelims.":"All done."));
+    el("p",{class:per&&per<30?"lawwarn":"muted",style:"margin:0 0 12px"},left?left+" topics left on the Short Plus route. The plan has about "+hrs(mins/60)+" of Law time from today to 19 Jan: "+per+" min per topic. Each topic sits on its own day in the Plan (By work → Law Optional): Contracts 7–13 by 14 Dec, Torts 1–14 from 15 Dec to 2 Jan, Contemporary 1–8 from 8 to 16 Jan. Torts and Contemporary need Mum's material first. Topic numbers follow your files; tick a topic here when its Notion write is approved. Crimes is off the route for now: Raj's notes are due 31 Jan, read after prelims.":"All done."));
   const grid=el("div",{class:"lawgrid"});
   LAW.forEach((g,i)=>{const n=g.items.filter((_,j)=>st[lawKey(i,j)]).length;
     grid.append(el("div",{class:"lawsub"},el("div",{class:"row",style:"justify-content:space-between"},el("b",{},g.s),el("span",{class:"note"},n+"/"+g.items.length)),

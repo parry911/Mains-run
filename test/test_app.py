@@ -602,14 +602,14 @@ def test_fitting_the_list_respects_budgets_deadlines_and_waiting_copies():
 
 
 def test_change_box_moves_plan_items_and_the_chats_can_too():
-    reply = dict(FIXED, plan_moves=[{"id": "261202-law", "to": "list"}, {"id": "261202-gs2", "to": "2026-12-04"}],
+    reply = dict(FIXED, plan_moves=[{"id": "261202-ca", "to": "list"}, {"id": "261202-gs2", "to": "2026-12-04"}],
                  plan_add=[{"t": "Call the ForumIAS office about the GS3 date", "min": 15, "d": "2026-12-03", "ws": "job"}])
     with tomorrow_app(replies=[reply]) as app:
-        app.page.fill("#aiChange", "skip Law today, GS4 topics to Friday, add a call to ForumIAS tomorrow")
+        app.page.fill("#aiChange", "skip CA today, GS4 topics to Friday, add a call to ForumIAS tomorrow")
         app.page.get_by_role("button", name="Change", exact=True).click(); app.settle(1500)
-        assert "[261202-law]" in app.prompts()[-1]
+        assert "[261202-ca]" in app.prompts()[-1]
         items = app.store("plan/run")["items"]
-        assert items["261202-law"]["d"] == "" and items["261202-gs2"]["d"] == "2026-12-04"
+        assert items["261202-ca"]["d"] == "" and items["261202-gs2"]["d"] == "2026-12-04"
         assert any(v["t"].startswith("Call the ForumIAS office") and v["d"] == "2026-12-03" for v in items.values())
 
 
