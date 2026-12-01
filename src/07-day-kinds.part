@@ -1,5 +1,5 @@
 /* ---------- day kinds ---------- */
-const KIND_LABEL={normal:"Normal day",gstest:"GS test day",essay:"Essay day",centre:"Centre test",travel:"Travel day",wedding:"Wedding",off:"Off",light:"Light Sunday"};
+const KIND_LABEL={normal:"Normal day",gstest:"GS test day",essay:"Essay day",centre:"Centre test",travel:"Travel day",wedding:"Wedding",off:"Rest day",light:"Light Sunday"};
 const UNTIMED={travel:240,wedding:240,centre:180,off:0,light:0};
 function testOn(d,T){return T.find(x=>x.date===d&&!x.skipped&&!x.opt)}
 function testsOn(d,T){return T.filter(x=>x.date===d&&!x.skipped&&!x.opt)}

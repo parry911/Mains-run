@@ -12,6 +12,24 @@ function renderLaw(T,today){
       el("ul",{},g.items.map((it,j)=>{const cid="lw-"+lawKey(i,j);return el("li",{},el("input",{type:"checkbox",id:cid,checked:!!st[lawKey(i,j)],disabled:!canWrite,onchange:e=>{plan.law=Object.assign({},plan.law,{[lawKey(i,j)]:e.target.checked});savePlan()}}),el("label",{for:cid},it))}))))});
   box.append(grid);
 }
+/* the More tab's guide: the daily loop in five lines, everything else folded away until he opens it */
+const GUIDE_LOOP=[
+  ["Open Today.","The to-do list is today's plan. Work down it."],
+  ["Tick as you finish.","Not finished? Leave it: once the day is over it goes to the list on the Plan tab by itself, never onto tomorrow."],
+  ["Log your hours.","Tap a block, or use the Log tab. Ticks and hours are what the coaches read."],
+  ["Plans change? Tap Move.","On any item or test (Delhi ones too), or type it in the Change box. The calendar follows."],
+  ["Reply to the coach.","About 9 pm Monday to Saturday. Sundays at 5:39 pm the review looks at your week and fits the list into the next one."]];
+const GUIDE_MORE=[
+  ["The tabs",["Today: the timetable (Plan my day) and the to-do list.","Log: what you really did, block by block, with sleep and wake times.","Tests: every paper by GS paper and part; Move, Written, copy uploaded, copy back.","Plan: By day (a week, each day against its hours) or By work (each pipeline: done, behind, next), and the list.","Law: the Short Plus topics; tick one when its Notion write is approved.","More: this guide, one-time jobs and your day rules."]],
+  ["Who does what",["Nightly coach (about 9 pm, Mon–Sat): ticks what you did, asks learning or notes, your day count, food from SOS and card alerts, tomorrow's first action.","Sunday review (5:39 pm): food, sleep, study and the plan, then fills next week from the list and says what can't fit.","Sun 10 Jan, midday: the review of the whole run, then the rest of January.","SOS app: your food log. Its daily snapshot reaches this page every night, and the coaches can change the app (targets, foods) when you say yes.","SOS button here: chats that see today's timetable and plan, and can change both when you ask.","Any other Claude chat: records what you tell it into this page."]],
+  ["How the plan works",null],
+  ["Rules you set",["Opal locks the phone 10 pm–5 am.","Minimum day = Gurbani + 2 study blocks + the log.","No note-making or tool building in study blocks; system changes wait until the 10 Jan review.","A lapse is a fork in the road, not the end of the day."]]];
+function renderGuide(){const box=$("guide");if(!box)return;box.textContent="";
+  box.append(el("span",{class:"label"},"How it works"),el("h2",{style:"margin:4px 0 10px"},"Your day in five steps"),
+    el("ol",{style:"margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:8px;line-height:1.45"},GUIDE_LOOP.map(([b,t])=>el("li",{},el("b",{},b)," "+t))));
+  GUIDE_MORE.forEach(([h,items])=>box.append(el("details",{style:"margin-top:8px"},el("summary",{},el("b",{},h)),
+    el("ul",{class:"args",style:"margin:8px 0 0"},(items||PLAN_RULES).map(t=>el("li",{},t))))));
+}
 /* one-time jobs: the plan's job items, by deadline; tick, or move them like any other item */
 function renderTasks(today){
   const ul=$("tasks");ul.textContent="";

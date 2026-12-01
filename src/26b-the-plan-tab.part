@@ -1,5 +1,30 @@
-/* ---------- the Plan tab: a week of the plan, the list, and how the plan works ---------- */
-let wkOff=0;
+/* ---------- the Plan tab: a week of the plan (by day) or each pipeline (by work), the list, and how the plan works ---------- */
+let wkOff=0,planMode="day";
+/* one plan item as a row: tick, what, when and how long, Move */
+function runRow(x,today,withDay){const cid="rr-"+x.id+(withDay?"-w":"");
+  return el("li",{class:x.done?"done":""},el("input",{type:"checkbox",id:cid,checked:!!x.done,disabled:!canWrite,onchange:e=>doneRun(x.id,e.target.checked,x.d)}),
+    el("label",{for:cid},x.t,el("span",{class:"sub"},(withDay?(x.d?(x.d<today&&!x.done?"Missed ":"")+nice(x.d):"In the list")+" · ":"")+runSub(x).replace(withDay?/^[^·]+· ?/:/$^/,""))),
+    canWrite?el("button",{class:"mini",style:"margin-left:auto;flex:none","aria-label":"Move: "+x.t,onclick:()=>openRunMove(x.id)},"Move"):null)}
+const WS_SHOW=["gs","ca","law","write","csat","col","essay","cycle","mock","pyq","mgp","job","review"];
+/* by work: each pipeline's progress, what was missed, what's in the list and what comes next */
+function renderByWork(box,T,today){
+  box.append(el("p",{class:"note",style:"margin:0 0 10px"},"Each pipeline from 2 Dec to 31 Jan. Tap one to see what was missed and what comes next."));
+  WS_SHOW.forEach(ws=>{const xs=runAll().filter(x=>x.ws===ws);if(!xs.length)return;
+    const tot=xs.reduce((s,x)=>s+(+x.min||0),0),dn=xs.filter(x=>x.done),dm=dn.reduce((s,x)=>s+(+x.min||0),0);
+    const missed=xs.filter(x=>!x.done&&x.d&&x.d<today).sort((a,b)=>a.d<b.d?-1:1),list=xs.filter(x=>!x.done&&!x.d);
+    const next=xs.filter(x=>!x.done&&x.d&&x.d>=today).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:runOrder(a,b));
+    const days=xs.filter(x=>x.d).map(x=>x.d).sort(),pct=tot?Math.round(dm/tot*100):Math.round(dn.length/xs.length*100);
+    const late=missed.reduce((s,x)=>s+(+x.min||0),0);
+    const sum=el("summary",{},el("b",{},WS[ws]),el("span",{class:"note",style:"margin-left:8px"},(days.length?short(days[0])+" – "+short(days[days.length-1]):"no day yet")),
+      el("div",{class:"meter",role:"img","aria-label":pct+"% done"},el("i",{style:"width:"+pct+"%"})),
+      el("div",{class:"note",style:"margin:4px 0 0"},dn.length+" of "+xs.length+" done"+(tot?" ("+hrs(dm/60)+" of "+hrs(tot/60)+")":"")+(missed.length?" · behind: "+missed.length+" ("+hrs(late/60)+")":"")+(list.length?" · "+list.length+" in the list":"")+(next[0]?" · next "+short(next[0].d):"")));
+    const ul=el("ul",{class:"todo"});
+    missed.concat(list,next.slice(0,6)).forEach(x=>ul.append(runRow(x,today,true)));
+    if(next.length>6)ul.append(el("li",{},el("span",{class:"note"},"+ "+(next.length-6)+" more later; the By day view shows them on their days.")));
+    if(!ul.children.length)ul.append(el("li",{},el("span",{class:"note"},"All done.")));
+    box.append(el("details",{class:"planday"},sum,ul));
+  });
+}
 function renderPlan(T,today){
   const box=$("planbox");if(!box)return;box.textContent="";
   const base=clampDay(today<RUN_FROM?RUN_FROM:today),mon=add(add(base,-((dow(base)+6)%7)),7*wkOff),sun=add(mon,6);
@@ -7,18 +32,17 @@ function renderPlan(T,today){
     el("button",{class:"mini","aria-label":"Earlier week",disabled:mon<=RUN_FROM,onclick:()=>{wkOff--;renderPlan(TS,todayIST())}},"‹"),
     el("b",{},short(mon)+" – "+short(sun)+(wkOff===0?" · this week":wkOff===1?" · next week":"")),
     el("button",{class:"mini","aria-label":"Later week",disabled:sun>=END,onclick:()=>{wkOff++;renderPlan(TS,todayIST())}},"›"));
-  box.append(el("div",{class:"pagehead",style:"margin-top:30px"},el("h2",{},"The plan"),el("span",{class:"label"},"to 31 Jan")),nav);
-  for(let d=mon;d<=sun;d=add(d,1)){if(d<RUN_FROM||d>END)continue;
+  const tog=el("div",{class:"chips",role:"tablist",style:"margin:0 0 12px"},[["day","By day"],["work","By work"]].map(([k,t])=>el("button",{role:"tab","aria-selected":String(planMode===k),class:planMode===k?"primary":"",onclick:()=>{planMode=k;renderPlan(TS,todayIST())}},t)));
+  box.append(el("div",{class:"pagehead",style:"margin-top:30px"},el("h2",{},"The plan"),el("span",{class:"label"},"to 31 Jan")),tog);
+  if(planMode==="work")renderByWork(box,T,today);else box.append(nav);
+  if(planMode==="day")for(let d=mon;d<=sun;d=add(d,1)){if(d<RUN_FROM||d>END)continue;
     const p=dayPlan(d,T),R=runOn(d),b=runBudget(d,T),l=runLoad(d),tt=testsOn(d,T),pct=b?Math.min(100,Math.round(l/b*100)):0;
     const head=el("div",{class:"row",style:"justify-content:space-between;gap:8px"},
       el("button",{class:"linkish",style:"font-weight:600",onclick:()=>go(d)},nice(d)),
       el("span",{class:"note"},(tt.length?tt.map(x=>x.name.split(" · ")[0]).join(" + ")+" · ":"")+KIND_LABEL[p.kind]+(b?" · "+hrs(l/60)+" of "+hrs(b/60):"")+(l>b?" · over by "+hrs((l-b)/60):"")));
     const card=el("div",{class:"planday"+(d===today?" istoday":"")+(l>b?" over":"")},head,b?el("div",{class:"meter",role:"img","aria-label":pct+"% of the day's budget planned"},el("i",{style:"width:"+pct+"%"+(l>b?";background:var(--late)":"")})):null);
     const ul=el("ul",{class:"todo"});
-    R.filter(x=>x.ws!=="rest").forEach(x=>{const cid="pl-"+x.id;
-      ul.append(el("li",{class:x.done?"done":""},el("input",{type:"checkbox",id:cid,checked:!!x.done,disabled:!canWrite,onchange:e=>doneRun(x.id,e.target.checked,d)}),
-        el("label",{for:cid},x.t,el("span",{class:"sub"},runSub(x))),
-        canWrite?el("button",{class:"mini",style:"margin-left:auto;flex:none","aria-label":"Move: "+x.t,onclick:()=>openRunMove(x.id)},"Move"):null))});
+    R.filter(x=>x.ws!=="rest").forEach(x=>ul.append(runRow(x,today,false)));
     if(R.some(x=>x.ws==="rest"))ul.append(el("li",{},el("span",{},R.find(x=>x.ws==="rest").t)));
     if(!R.length&&d>=RUN_FROM)ul.append(el("li",{},el("span",{class:"note"},"Nothing planned.")));
     card.append(ul);

@@ -643,3 +643,18 @@ def test_two_days_under_70_percent_makes_today_revision_only():
         items = app.store("plan/run")["items"]
         assert items["261207-gs"]["d"] == "" and items["261207-gs"]["was"] == "2026-12-07"
         assert items["261207-law"]["d"] == "2026-12-07"      # not new learning: stays
+
+
+def test_plan_by_work_and_the_guide():
+    with plan_app("2026-12-07 10:00") as app:
+        app.settle(800)
+        app.page.click("nav.tabs button[data-v=calendar]"); app.settle(300)
+        app.page.get_by_role("tab", name="By work").click(); app.settle(300)
+        ca = app.page.locator("#planbox details.planday", has_text="Current affairs")
+        assert "behind: 5" in ca.inner_text() and "0 of 59 done" in ca.inner_text()
+        ca.locator("summary").click(); app.settle(200)
+        assert "Missed Wed 2 Dec" in ca.inner_text()
+        app.page.click("nav.tabs button[data-v=jobs]"); app.settle(300)
+        g = app.text("#guide")
+        assert "Your day in five steps" in g and "Tap Move" in g
+        assert app.errors == []

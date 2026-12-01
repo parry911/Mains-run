@@ -386,19 +386,7 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
     </section>
     <section class="page" data-view="law" id="lawcard" hidden></section>
     <section class="page" data-view="jobs" hidden>
-      <div class="cover" style="padding:16px 18px;margin-bottom:28px">
-        <span class="label">How it all works</span>
-        <h2 style="margin:4px 0 10px">My system</h2>
-        <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:9px;line-height:1.45">
-          <li><b>Today</b> builds your day from the time you wake. Gurbani lands in the morning or the evening on its own. Blocks are just study blocks; you decide what goes in them.</li>
-          <li><b>Plan</b> holds every piece of work to 31 Jan, day by day, with a budget per day and a list for work that slipped or has no day yet. Anything moves: tap Move, or tell the Change box, the coach or any chat.</li>
-          <li><b>Log</b> what really happened, honestly. The coach and the Sunday review read it.</li>
-          <li><b>SOS</b> (red button, bottom right, on every tab): <i>I can't study</i>, <i>Junk food craving</i> and <i>Urge hit</i> open a live chat with Claude. <i>Junk food craving</i> is your craving coach, the same one the SOS app's coach button opens. Food logging, your streak and the freedom fund live in the SOS app, which syncs here every night.</li>
-          <li><b>9:16 pm, nightly coach:</b> a push on your phone. Open it and reply with tomorrow's first action.</li>
-          <li><b>Sundays 5:39 pm, weekly review:</b> your week's pattern, the science behind it, and 2–3 adjustments.</li>
-          <li><b>Rules:</b> Opal locks the phone 10 pm–5 am · minimum day = Gurbani + 2 study blocks + the log · every paper is written by its latest date · a lapse is a fork in the road, not the end of the day.</li>
-        </ol>
-      </div>
+      <div class="cover" id="guide" style="padding:16px 18px;margin-bottom:28px"></div>
       <div class="cover" id="speedCard" style="padding:16px 18px;margin-bottom:28px" hidden></div>
       <div class="pagehead"><h2>One-time jobs</h2><span class="label" id="taskCount"></span></div>
       <ul class="tasks" id="tasks"></ul>
