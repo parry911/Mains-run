@@ -658,3 +658,19 @@ def test_plan_by_work_and_the_guide():
         g = app.text("#guide")
         assert "Your day in five steps" in g and "Tap Move" in g
         assert app.errors == []
+
+
+def test_logging_a_block_clears_a_typed_day_total():
+    def edit(seed):
+        seed["logs/2026-12-01"] = {"realH": 0, "note": "Rest day", "savedAt": 1}
+    with App(now="2026-12-02 15:00", edit=edit) as app:
+        app.page.get_by_role("button", name="Previous day").click(); app.settle(300)
+        app.page.get_by_role("button", name="+ Log other study").click()
+        box = app.page.locator("#sheetBody")
+        hrs = box.locator("input[type=number]")
+        hrs.first.fill("6")
+        if hrs.count() > 1:
+            hrs.nth(1).fill("0")
+        box.locator("button.primary", has_text="Save").click(); app.settle(800)
+        lg = app.store("logs/2026-12-01")
+        assert lg.get("realH") is None and sum(b["hours"] for b in lg["blocks"].values()) == 6

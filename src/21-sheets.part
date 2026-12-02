@@ -40,7 +40,7 @@ function openBlockLog(d,seg){
     const blocks=Object.assign({},l.blocks,{[id]:rec});
     const done=new Set(l.done||[]);(prev?prev.items||[]:[]).forEach(x=>{if(!its.includes(x)&&!Object.entries(blocks).some(([k,b])=>k!==id&&(b.items||[]).includes(x)))done.delete(x)});its.forEach(x=>done.add(x));
     if(tch){plan.topics=all;savePlan(true)}
-    closeSheet();patchLog(d,{blocks,done:[...done]});
+    closeSheet();patchLog(d,{blocks,done:[...done],realH:null});   /* a logged block replaces a typed day total, as everywhere else */
   });
   const btns=el("div",{class:"btns"});
   if(prev)btns.append(el("button",{onclick:()=>{removeBlockLog(d,id);closeSheet()}},"Remove"));
