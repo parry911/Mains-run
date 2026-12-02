@@ -28,6 +28,7 @@
 25-tests.part
 26-weeks.part
 26b-the-plan-tab.part
+26c-the-mind-tab.part
 27-law.part
 28-rules.part
 29-writes.part

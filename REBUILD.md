@@ -48,3 +48,13 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - Live page d0f18cb9 now = dist/index.html, version 1795662653-677a (previous 1795629511-837b = legacy/index.html; restore = republish legacy).
 - Copied trial logs/2026-11-26 (Plan-my-day timetable + Study block 1 1.5 h) into real data before switching.
 - Trial artifact and the Claude planning doc deleted at Perry's request; plan kept in docs/rebuild-plan.md, trial build via tools/trial.py.
+
+## Mind tab (3 Dec 2026, live 1796237143-4e19)
+- New tab "Mind" (src/26c-the-mind-tab.part, nav button + section in 01, CSS at the end of 01's style block).
+- Day count = (today - habits/retention.day1) + 1, live via onSnapshot. Quick log (Thought/Craving/Lust, 1-10, what's happening, what I did)
+  appends "Mind log: <type> · <n>/10 · <text> · Did: <did>" to journal/<today>.entries (update entries only, or set {date,entries}).
+- Log a lapse: sheet asks "Does this count as a reset?"; appends {date,onDay,countedAsReset} to habits/retention.lapses; a reset also sets
+  day1 = lapse date and anchor {date, day:1}.
+- This week (Mon to today): Mind log entries from journal/<date>, newest first.
+- SOS coach: BRIEF has [[RETENTION]], filled by brief() from RET, which context() sets from habits/retention; context adds a "Retention: day N" line.
+- Tests: test_mind_tab_counts_logs_and_lapses, test_sos_coach_gets_the_live_retention_count (test_trial_... was already failing before this change).

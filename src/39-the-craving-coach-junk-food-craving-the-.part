@@ -129,7 +129,7 @@ async function minDay(){
   const out=bubble("c","…");
   try{
     const ctx=await context();
-    const res=await SAMPLE([{role:"user",content:BRIEF+"\n\nMODE: Minimum day. He just pressed the minimum-day button, and today has been rebuilt as Gurbani, two study blocks and the log. Write him a short, powerful push (150–250 words): what is going on in his brain on a day like this, why a minimum day protects the habit (one missed day doesn't break a habit; the what-the-hell story does), one story or Gurbani line that fits him right now, and send him straight into the first block. No questions. The only tool you may call is story_told.\n\nLIVE DATA FROM HIS PAGE:\n"+ctx}],Object.assign({tools:TOOLS2.filter(x=>x.name==="story_told"),onText:({text})=>{out.innerHTML=fmt(text||"…")}},AI_OPTS));
+    const res=await SAMPLE([{role:"user",content:brief()+"\n\nMODE: Minimum day. He just pressed the minimum-day button, and today has been rebuilt as Gurbani, two study blocks and the log. Write him a short, powerful push (150–250 words): what is going on in his brain on a day like this, why a minimum day protects the habit (one missed day doesn't break a habit; the what-the-hell story does), one story or Gurbani line that fits him right now, and send him straight into the first block. No questions. The only tool you may call is story_told.\n\nLIVE DATA FROM HIS PAGE:\n"+ctx}],Object.assign({tools:TOOLS2.filter(x=>x.name==="story_told"),onText:({text})=>{out.innerHTML=fmt(text||"…")}},AI_OPTS));
     out.innerHTML=fmt((res&&res.text)||"");
   }catch(e){out.className="sos-m c err";out.textContent="Couldn't load the push just now. Your minimum day is set: start the first block."}
 }
@@ -187,7 +187,7 @@ async function send(){
   try{
     const ctx=await context();
     const msgs=[];
-    msgs.push({role:"user",content:(mode==="craving"?FOOD_BRIEF:mode==="talk"?LEAN:BRIEF)+"\n\nMODE: "+(mode==="craving"?"Junk food craving":mode==="urge"?"Urge hit":mode==="talk"?"Talk & log (a general check-in: coach him and log what he reports)":"Can't study")+(mode==="craving"?sosLines():"")+"\n\nLIVE DATA FROM HIS PAGE:\n"+ctx+"\n\nYou opened the chat with: \""+hist[0].t+"\"\n\nPerry: "+hist[1].t});
+    msgs.push({role:"user",content:(mode==="craving"?FOOD_BRIEF:mode==="talk"?LEAN:brief())+"\n\nMODE: "+(mode==="craving"?"Junk food craving":mode==="urge"?"Urge hit":mode==="talk"?"Talk & log (a general check-in: coach him and log what he reports)":"Can't study")+(mode==="craving"?sosLines():"")+"\n\nLIVE DATA FROM HIS PAGE:\n"+ctx+"\n\nYou opened the chat with: \""+hist[0].t+"\"\n\nPerry: "+hist[1].t});
     for(let i=2;i<hist.length;i++)msgs.push({role:hist[i].r==="c"?"assistant":"user",content:hist[i].t});
     ctl=new AbortController();
     const res=await SAMPLE(msgs,{signal:ctl.signal,cache:false,model:"claude-opus-5-5",modelTier:"complex",effort:mode==="craving"||mode==="talk"?"low":"medium",tools:mode==="craving"?TOOLS.filter(x=>x.name==="add_day_note").concat(TOOLS2.filter(x=>x.name==="remember"),[CHANGE_TOOL,PLAN_TOOL]):mode==="talk"?TOOLS.concat(TOOLS2.filter(x=>x.name==="log_study"),[CHANGE_TOOL,PLAN_TOOL]):mode==="study"?TOOLS.concat(TOOLS2,[CHANGE_TOOL,PLAN_TOOL]):TOOLS.concat(TOOLS2,[CHANGE_TOOL,PLAN_TOOL]),onText:({text})=>{out.innerHTML=fmt(text||"…");$("sosBody").scrollTop=$("sosBody").scrollHeight}});

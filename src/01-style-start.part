@@ -352,6 +352,19 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
 .planday summary{cursor:pointer}
 .todo li .sub{display:block}
 .runfoot>p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-right:90px}
+/* Mind tab */
+.mindcount{background:var(--soft);border:1px solid var(--rule);border-radius:16px;padding:16px 18px;margin:0 0 22px}
+.mindcount b{display:block;font:800 44px/1.05 var(--display);letter-spacing:-.01em;margin-top:2px}
+.mindlog{display:grid;gap:10px}
+.mindlog .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.mtype button{flex:1 1 0;padding:11px 8px;font-size:14px}
+.mstrength{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.mstrength button{min-width:0;padding:10px 0;font-size:14px}
+.mtype button[aria-pressed="true"],.mstrength button[aria-pressed="true"]{background:var(--ink);color:var(--page)}
+.mindlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.mindlist li{padding:10px 2px;border-bottom:1px solid var(--rule)}
+.mindlist li p{margin:4px 0 0;font-size:14.5px;overflow-wrap:anywhere}
+.mindlist .mhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 </style>
 
 <div class="app">
@@ -363,6 +376,7 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
     <button data-v="tests" role="tab">Tests</button>
     <button data-v="calendar" role="tab">Plan</button>
     <button data-v="law" role="tab">Law</button>
+    <button data-v="mind" role="tab">Mind</button>
     <button data-v="jobs" role="tab">More</button>
   </nav>
   <main class="views">
@@ -385,6 +399,7 @@ input,textarea,select{background:var(--soft);border-color:var(--rule);border-rad
       <div id="planbox"></div>
     </section>
     <section class="page" data-view="law" id="lawcard" hidden></section>
+    <section class="page" data-view="mind" id="mindpage" hidden></section>
     <section class="page" data-view="jobs" hidden>
       <div class="cover" id="guide" style="padding:16px 18px;margin-bottom:28px"></div>
       <div class="cover" id="speedCard" style="padding:16px 18px;margin-bottom:28px" hidden></div>

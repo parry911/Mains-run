@@ -1,0 +1,93 @@
+/* ---------- the Mind tab: retention day count, a quick log of thoughts, cravings and lust, and lapses ---------- */
+/* habits/retention {day1, lapses:[{date,onDay,countedAsReset}], ...}: day N on date D = (D - day1) + 1. Only a lapse
+   marked as a reset sets a new day1. Each quick log appends "Mind log: <type> · <n>/10 · <text> · Did: <did>" to
+   journal/<today>, the journal the coaches already read. */
+let ret=null,retSeen=false,mindDraft={type:"",n:0},mindWeek=[],mindBuilt=false;
+const retDay=(r,d)=>r&&r.day1?diff(r.day1,d)+1:null;
+const mindClean=s=>String(s||"").replace(/\s+/g," ").trim();
+function mindWeekStart(d){return add(d,-((dow(d)+6)%7))}
+function mindParse(t){const m=/^Mind log:\s*(.+?)\s*·\s*(\d+)\/10\s*·\s*([\s\S]*?)(?:\s*·\s*Did:\s*([\s\S]*))?$/.exec(t||"");
+  return m?{type:m[1],n:+m[2],what:m[3],did:m[4]||""}:{type:"",n:0,what:String(t||"").replace(/^Mind log:\s*/,""),did:""}}
+function mindNote(t){const x=$("mindMsg");if(x)x.textContent=t||""}
+function paintMindCount(){
+  const box=$("mindCount");if(!box)return;box.textContent="";
+  const n=retDay(ret,todayIST()),lp=(ret&&ret.lapses)||[],last=lp[lp.length-1];
+  box.append(el("span",{class:"label"},"Retention"),el("b",{},n!=null?"Day "+n:"Day –"),
+    el("p",{class:"note",style:"margin:4px 0 0"},n!=null?"Day 1 was "+nice(ret.day1)+(ret.day1.slice(0,4)!==todayIST().slice(0,4)?" "+ret.day1.slice(0,4):""):(retSeen?"No day count saved yet.":"Loading your count…")),
+    last?el("p",{class:"note",style:"margin:2px 0 0"},"Last lapse: day "+(last.onDay!=null?last.onDay:"?")+(last.date?", "+short(last.date):"")+" · "+(last.countedAsReset?"counted as a reset":"not a reset")):null);
+}
+function paintMindList(){
+  const ul=$("mindList");if(!ul)return;ul.textContent="";
+  if(!mindWeek.length){ul.append(el("li",{class:"note"},"Nothing logged this week yet."));return}
+  mindWeek.forEach(x=>{const p=mindParse(x.text),t=new Date(x.at+330*60000);
+    ul.append(el("li",{},
+      el("div",{class:"mhead"},el("b",{},(p.type||"Log")+(p.n?" · "+p.n+"/10":"")),el("span",{class:"note"},nice(x.date)+" · "+hm(t.getUTCHours()*60+t.getUTCMinutes()))),
+      p.what&&p.what!=="—"?el("p",{},p.what):null,
+      p.did&&p.did!=="—"?el("p",{class:"note"},"Did: "+p.did):null))});
+}
+async function mindLoadWeek(){
+  if(!db)return;const td=todayIST(),ws=mindWeekStart(td),ds=[];for(let d=ws;d<=td;d=add(d,1))ds.push(d);
+  try{const snaps=await Promise.all(ds.map(d=>db.doc("journal/"+d).get().catch(()=>null))),out=[];
+    snaps.forEach((s,i)=>{if(s&&s.exists)(s.data().entries||[]).forEach(e=>{if(/^Mind log:/.test(e&&e.text||""))out.push({date:ds[i],at:+e.at||0,text:e.text})})});
+    mindWeek=out.sort((a,b)=>b.at-a.at);paintMindList()}catch(e){}
+}
+function paintMindPick(){
+  document.querySelectorAll("#mindpage [data-mt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mt===mindDraft.type)));
+  document.querySelectorAll("#mindpage [data-mn]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mn===mindDraft.n)));
+}
+async function mindSave(btn){
+  if(!db||!canWrite){mindNote("Can't save from this view. Open the page in the Claude app.");return}
+  if(!mindDraft.type||!mindDraft.n){mindNote("Pick Thought, Craving or Lust and how strong it is.");return}
+  const what=mindClean($("mindWhat").value)||"—",did=mindClean($("mindDid").value)||"—",d=todayIST();
+  const entry={at:Date.now(),text:"Mind log: "+mindDraft.type+" · "+mindDraft.n+"/10 · "+what+" · Did: "+did};
+  btn.disabled=true;mindNote("Saving…");
+  try{const r=db.doc("journal/"+d),s=await r.get();
+    if(s&&s.exists)await r.update({entries:((s.data()||{}).entries||[]).concat([entry])});else await r.set({date:d,entries:[entry]});
+    mindDraft={type:"",n:0};$("mindWhat").value="";$("mindDid").value="";paintMindPick();mindNote("Saved. Your coaches will see it.");
+    mindWeek=[Object.assign({date:d},entry)].concat(mindWeek);paintMindList();mindLoadWeek()}
+  catch(e){mindNote("Didn't save. Try again.")}finally{btn.disabled=false}
+}
+async function mindLapse(date,reset){
+  const r=db.doc("habits/retention"),s=await r.get(),cur=s&&s.exists?s.data():{};
+  const u={lapses:(cur.lapses||[]).concat([{date,onDay:retDay(cur,date),countedAsReset:!!reset}])};
+  if(reset){u.day1=date;u.anchor={date,day:1}}
+  if(s&&s.exists)await r.update(u);else await r.set(Object.assign({name:"Retention streak"},u));
+}
+function openLapse(){
+  if(!db||!canWrite){mindNote("Can't save from this view. Open the page in the Claude app.");return}
+  const td=todayIST(),dIn=el("input",{type:"date",id:"lpDate",value:td,max:td}),info=el("p",{class:"note",style:"margin:0"});
+  const upd=()=>{const d=dIn.value||td,n=retDay(ret,d);info.textContent=(n!=null?"That's day "+n+". ":"")+"A reset makes "+nice(d)+" day 1. Not a reset keeps your count going."};
+  dIn.addEventListener("input",upd);upd();
+  const go=reset=>async()=>{const d=dIn.value&&dIn.value<=td?dIn.value:td;closeSheet();mindNote("Saving…");
+    try{await mindLapse(d,reset);mindNote(reset?"Logged. Day 1 starts again. The next study block is the comeback.":"Logged, not a reset. Your count carries on.")}catch(e){mindNote("Didn't save. Try again.")}};
+  openSheet([el("div",{},el("span",{class:"label"},"Log a lapse"),el("h3",{},"Does this count as a reset?")),
+    el("div",{class:"field"},el("label",{class:"label",for:"lpDate"},"When"),dIn),info,
+    el("div",{class:"btns"},el("button",{onclick:closeSheet},"Cancel"),el("button",{onclick:go(false)},"No, keep my count"),el("button",{class:"primary",onclick:go(true)},"Yes, reset"))],"Log a lapse");
+}
+function buildMind(){
+  const box=$("mindpage");if(!box||mindBuilt)return;mindBuilt=true;box.textContent="";
+  const pick=(attr,v,txt)=>el("button",{type:"button",[attr]:v,"aria-pressed":"false",onclick:()=>{if(attr==="data-mt")mindDraft.type=mindDraft.type===v?"":v;else mindDraft.n=mindDraft.n===v?0:v;paintMindPick()}},txt);
+  const save=el("button",{class:"primary",disabled:!canWrite},"Save");save.addEventListener("click",()=>mindSave(save));
+  box.append(el("div",{class:"mindcount",id:"mindCount"}),
+    el("div",{class:"mindlog"},
+      el("span",{class:"label"},"Quick log"),
+      el("div",{class:"chips mtype"},["Thought","Craving","Lust"].map(t=>pick("data-mt",t,t))),
+      el("span",{class:"label"},"How strong"),
+      el("div",{class:"mstrength"},[1,2,3,4,5,6,7,8,9,10].map(n=>pick("data-mn",n,String(n)))),
+      el("div",{class:"field"},el("label",{class:"label",for:"mindWhat"},"What's happening"),el("textarea",{id:"mindWhat",rows:"2",placeholder:"The thought, the trigger, where you are"})),
+      el("div",{class:"field"},el("label",{class:"label",for:"mindDid"},"What I did"),el("textarea",{id:"mindDid",rows:"2",placeholder:"Left the room, push-ups, Simran, cold water…"})),
+      el("div",{class:"btns"},el("button",{onclick:openLapse,disabled:!canWrite},"Log a lapse"),save),
+      el("p",{class:"note",id:"mindMsg",role:"status",style:"margin:0"})),
+    el("div",{class:"pagehead",style:"margin-top:28px"},el("h2",{},"This week"),el("span",{class:"label"},"Newest first")),
+    el("ul",{class:"mindlist",id:"mindList"}));
+  paintMindCount();paintMindList();
+}
+function showMind(){buildMind();paintMindCount();mindLoadWeek()}
+(function mindStart(tries){
+  if(!db){if((tries||0)<120)setTimeout(()=>mindStart((tries||0)+1),500);else{retSeen=true;paintMindCount()}return}
+  db.doc("habits/retention").onSnapshot(s=>{retSeen=true;ret=s.exists?s.data():null;paintMindCount()},e=>{retSeen=true;paintMindCount()});
+  mindLoadWeek();
+})(0);
+buildMind();
+document.querySelectorAll('.tabs button[data-v="mind"]').forEach(b=>b.addEventListener("click",showMind));
+

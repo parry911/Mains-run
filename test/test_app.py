@@ -84,7 +84,7 @@ def test_every_day_and_tab_renders():
             nxt.click(); seen += 1
         assert "Sun 31 Jan" in app.text("#day h2")
         assert seen == 84
-        for v in ["log", "tests", "calendar", "law", "jobs", "today"]:
+        for v in ["log", "tests", "calendar", "law", "mind", "jobs", "today"]:
             app.page.click(f"nav.tabs button[data-v={v}]"); app.settle(150)
         assert app.errors == []
         w = app.writes()
@@ -674,3 +674,68 @@ def test_logging_a_block_clears_a_typed_day_total():
         box.locator("button.primary", has_text="Save").click(); app.settle(800)
         lg = app.store("logs/2026-12-01")
         assert lg.get("realH") is None and sum(b["hours"] for b in lg["blocks"].values()) == 6
+
+
+RET = {"day1": "2026-07-15", "anchor": {"date": "2026-11-30", "day": 139}, "name": "Retention streak", "log": [],
+       "lapses": [{"countedAsReset": False, "note": "his choice: not counted as a reset", "onDay": 114}],
+       "rule": "Day N on date D = (D - day1) + 1 unless a reset is logged; a reset he reports starts a new day1."}
+
+
+def with_ret(seed):
+    seed["habits/retention"] = copy.deepcopy(RET)
+    seed["journal/2026-12-01"] = {"date": "2026-12-01", "entries": [{"at": 1796100000000, "text": "Mind log: Thought · 4/10 · old one · Did: walked"},
+                                                                     {"at": 1796100000001, "text": "Skipped lunch walk"}]}
+
+
+def test_mind_tab_counts_logs_and_lapses():
+    with App(now="2026-12-03 00:30", edit=with_ret) as app:
+        app.settle(600)
+        assert app.writes("habits/retention") == [] and [w for w in app.writes() if w["path"].startswith("journal/")] == []
+        app.page.click("nav.tabs button[data-v=mind]"); app.settle(300)
+        t = app.text("#mindpage")
+        assert "Day 142" in t and "Wed 15 Jul" in t and "Last lapse: day 114" in t
+        assert "old one" in t and "Skipped lunch walk" not in t     # only Mind logs, only this week
+        app.shot("mind-empty")
+        # needs a type and a strength
+        app.page.click("#mindpage button.primary"); app.settle(200)
+        assert "Pick Thought" in app.text("#mindMsg")
+        app.page.click("#mindpage [data-mt=Craving]"); app.page.click("#mindpage [data-mn='7']")
+        app.page.fill("#mindWhat", "Scrolling reels\nin bed"); app.page.fill("#mindDid", "Phone out of the room")
+        app.page.click("#mindpage button.primary"); app.settle(400)
+        j = app.store("journal/2026-12-03")
+        assert j["entries"][-1]["text"] == "Mind log: Craving · 7/10 · Scrolling reels in bed · Did: Phone out of the room"
+        assert app.page.input_value("#mindWhat") == ""
+        lis = app.page.locator("#mindList li").all_inner_texts()
+        assert "Craving · 7/10" in lis[0] and "old one" in lis[1]
+        # a second log keeps the first
+        app.page.click("#mindpage [data-mt=Lust]"); app.page.click("#mindpage [data-mn='3']"); app.page.click("#mindpage button.primary"); app.settle(400)
+        assert [e["text"] for e in app.store("journal/2026-12-03")["entries"]][-1] == "Mind log: Lust · 3/10 · — · Did: —"
+        assert len(app.store("journal/2026-12-03")["entries"]) == 2
+        app.shot("mind-logged")
+        # a lapse that isn't a reset
+        app.page.get_by_role("button", name="Log a lapse").click(); app.settle(150)
+        assert "Does this count as a reset?" in app.text("#sheetBody") and "That's day 142" in app.text("#sheetBody")
+        app.shot("mind-lapse")
+        app.page.get_by_role("button", name="No, keep my count").click(); app.settle(400)
+        r = app.store("habits/retention")
+        assert r["day1"] == "2026-07-15" and r["lapses"][-1] == {"date": "2026-12-03", "onDay": 142, "countedAsReset": False}
+        assert r["rule"] == RET["rule"] and r["lapses"][0] == RET["lapses"][0]
+        assert "Day 142" in app.text("#mindCount")
+        # a reset
+        app.page.get_by_role("button", name="Log a lapse").click(); app.settle(150)
+        app.page.get_by_role("button", name="Yes, reset").click(); app.settle(400)
+        r = app.store("habits/retention")
+        assert r["day1"] == "2026-12-03" and r["lapses"][-1]["countedAsReset"] is True and r["anchor"] == {"date": "2026-12-03", "day": 1}
+        assert "Day 1" in app.text("#mindCount") and "Day 142" not in app.text("#mindCount")
+        assert app.errors == []
+
+
+def test_sos_coach_gets_the_live_retention_count():
+    with App(now="2026-12-03 00:30", edit=with_ret) as app:
+        app.page.click("#sosBtn"); app.settle()
+        app.page.locator("#sosBody button.sos-choice", has_text="Urge hit").click(); app.settle(200)
+        say(app, "urge", {"text": "Ok."})
+        ctx = app.page.evaluate("window.__T.chats[0]")["msgs"][0]["content"]
+        assert "semen retention: day 142 today, counted live from his page" in ctx and "about 130 days" not in ctx
+        assert "Retention: day 142 today (day 1 was 2026-07-15). Lapses logged: day 114 (not a reset)." in ctx
+        assert app.errors == []
