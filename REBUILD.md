@@ -58,3 +58,6 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - This week (Mon to today): Mind log entries from journal/<date>, newest first.
 - SOS coach: BRIEF has [[RETENTION]], filled by brief() from RET, which context() sets from habits/retention; context adds a "Retention: day N" line.
 - Tests: test_mind_tab_counts_logs_and_lapses, test_sos_coach_gets_the_live_retention_count (test_trial_... was already failing before this change).
+- Coaches recreated 3 Dec with full powers (repos Mains-run, sos, GS3-flashcards, st-flashcards; change the page/SOS/sites in-run after one freeze
+  question; "Mind log:" -> journal; lapses -> habits/retention): Nightly coach trig_015jVSKac3bUoH6YTDMEmFzh (Mon-Sat 9 pm IST),
+  Sunday weekly review trig_01N3FeyhWW1JwKFCBYDa5Kic (Sun 5:39 pm IST). Old trig_01V8mZsUjCR8yYtmPsXdDPS9 / trig_0136ApBajYzfefQ5heLbS2Ap deleted.
