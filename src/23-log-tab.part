@@ -21,7 +21,7 @@ function renderLog(T){
     const un=p.segs.filter(s=>s.k==="block"&&s.e<=mn&&!B[s.id]&&!(l.lost||{})[s.id]&&!(l.stopAt!=null&&s.t>=l.stopAt));
     if(un.length)box.append(el("div",{class:"banner",style:"margin:12px 0 0"},el("span",{},un.length+(un.length===1?" block":" blocks")+" not logged"+(canWrite?". Tap to log:":": "+un.map(s=>s.name).join(", "))),canWrite?un.map(s=>el("button",{class:"mini",onclick:()=>openBlockLog(sel,s)},s.name+" · "+hmS(s.t))):null))}
   const total=dayHours(sel),its=p.items.filter(i=>!i.upload),dn=its.filter(i=>itemDone(i,sel,T,l)).length;
-  box.append(el("div",{class:"total"},el("span",{},"Logged"),(bigDay(sel)?"🏆 ":"")+hrs(total||0)),el("p",{class:"note",style:"margin:2px 0 16px"},dn+" of "+its.length+" items on the work list done"+(p.segs?" · scheduled on the model day "+dur(p.schedMin):"")+(dayAdmin(sel)>0?" · admin "+hrs(dayAdmin(sel))+" not counted":"")));
+  box.append(el("div",{class:"total"},el("span",{},"Study logged"),(bigDay(sel)?"🏆 ":"")+hrs(total||0)),el("p",{class:"note",style:"margin:2px 0 16px"},dn+" of "+its.length+" items on the work list done"+(p.segs?" · scheduled on the model day "+dur(p.schedMin):"")+(dayAdmin(sel)>0?" · plus "+hrs(dayAdmin(sel))+" of other work (planning, notes, admin), not counted as study":"")));
   const mark=()=>{logDirty=true;const s=$("savedNote");if(s)s.textContent="Saving…";clearTimeout(asT);asT=setTimeout(autoSaveDay,1200)};
   const blur=()=>{clearTimeout(asT);asT=setTimeout(()=>{if(logDirty)autoSaveDay();else if(!logFieldFocused()&&TS)renderLog(TS)},400)};
   const t3=[0,1,2].map(i=>el("input",{type:"text",id:"lgTop"+i,placeholder:"Tomorrow #"+(i+1),value:(l.top3||[])[i]||"",disabled:!canWrite,oninput:mark,onblur:blur}));
