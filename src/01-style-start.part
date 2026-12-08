@@ -447,6 +447,45 @@ input,textarea,select{background:var(--page);border:1.5px solid var(--rule);bord
 .thought .told{line-height:1.55;white-space:pre-line}
 .thought ul.mine{margin:6px 0 0;padding-left:20px;font-size:14.5px;display:flex;flex-direction:column;gap:4px}
 .thought .do b{color:var(--ink)}
+/* ===== 8 Dec: the thought box, gold bel (vine) on black velvet / ivory silk ===== */
+.thought{--g1:#7A5518;--g2:#C9952E;--g3:#F3D58A;--g4:#FFF4CF;--tx:#EFE7D6;--tx2:#B9AE98;
+  position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:42px 22px 26px 42px;color:var(--tx);
+  background:
+    radial-gradient(70% 55% at 100% 0%,rgba(214,168,72,.16),transparent 70%),
+    radial-gradient(60% 50% at 0% 100%,rgba(150,98,26,.22),transparent 70%),
+    linear-gradient(160deg,#15110B 0%,#0A0806 55%,#120D07 100%);
+  box-shadow:inset 0 0 0 1px rgba(214,168,72,.28),inset 0 0 0 5px rgba(0,0,0,.35),inset 0 0 0 6px rgba(214,168,72,.10),0 10px 30px -14px rgba(0,0,0,.7)}
+.thought::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.07;pointer-events:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><g fill='none' stroke='%23E8C26A' stroke-width='.8'><path d='M22 2 L42 22 L22 42 L2 22 Z'/><circle cx='22' cy='22' r='6'/><path d='M22 16 C 26 19, 26 25, 22 28 C 18 25, 18 19, 22 16'/></g></svg>");
+  -webkit-mask:radial-gradient(120% 90% at 100% 0%,#000 0%,transparent 75%);mask:radial-gradient(120% 90% at 100% 0%,#000 0%,transparent 75%)}
+.thought::after{content:"";position:absolute;left:15.5px;top:196px;bottom:92px;width:1.4px;z-index:-1;border-radius:1px;
+  background:linear-gradient(180deg,var(--g3),var(--g2) 30%,rgba(201,149,46,.25) 55%,var(--g2) 80%,var(--g3))}
+.thought .bel{position:absolute;pointer-events:none;z-index:-1;filter:drop-shadow(0 0 5px rgba(243,213,138,.22))}
+.thought .bel.top{left:0;top:0;width:270px;height:200px}
+.thought .bel.foot{left:0;bottom:0;width:130px;height:94px}
+.thought .bel path.st{stroke-dasharray:900;stroke-dashoffset:0}
+@media (prefers-reduced-motion:no-preference){.thought.grow .bel path.st{animation:belgrow 2.6s cubic-bezier(.4,.1,.2,1) both}.thought.grow .bel .lf{animation:belleaf .9s ease-out 1.2s both}}
+@keyframes belgrow{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}
+@keyframes belleaf{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.thought .bel .lf{transform-box:fill-box;transform-origin:left center}
+.thought p,.thought li{color:var(--tx)}
+.thought .pat{color:var(--tx);font-size:14px}
+.thought .src2,.thought .src,.thought .src a{color:var(--tx2)}
+.thought .actl{color:var(--tx2);letter-spacing:.04em}
+.thought .tr b{font-size:18px;font-style:italic;letter-spacing:-.005em}
+.thought .told{font-size:15px;line-height:1.62;color:#F4EDDC}
+.thought .pat b,.thought .do b{background:linear-gradient(100deg,var(--g2) 0%,var(--g3) 38%,var(--g4) 50%,var(--g3) 62%,var(--g2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+.thought ul.mine li::marker{color:var(--g3)}
+.thought ul.mine{gap:6px}
+.thought .gm{background:linear-gradient(100deg,var(--g2),var(--g4) 50%,var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme="light"] .thought{--g1:#6B4A12;--g2:#9C6F1E;--g3:#C4922F;--g4:#E8C779;--tx:#2A2116;--tx2:#7A6A52;
+  background:radial-gradient(70% 55% at 100% 0%,rgba(214,168,72,.18),transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(196,146,47,.14),transparent 70%),linear-gradient(160deg,#FFFBF1,#F7EEDA);
+  box-shadow:inset 0 0 0 1px rgba(156,111,30,.35),inset 0 0 0 5px rgba(255,255,255,.5),inset 0 0 0 6px rgba(156,111,30,.15)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .thought{--g1:#6B4A12;--g2:#9C6F1E;--g3:#C4922F;--g4:#E8C779;--tx:#2A2116;--tx2:#7A6A52;
+  background:radial-gradient(70% 55% at 100% 0%,rgba(214,168,72,.18),transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(196,146,47,.14),transparent 70%),linear-gradient(160deg,#FFFBF1,#F7EEDA);
+  box-shadow:inset 0 0 0 1px rgba(156,111,30,.35),inset 0 0 0 5px rgba(255,255,255,.5),inset 0 0 0 6px rgba(156,111,30,.15)}
+  :root:not([data-theme="dark"]) .thought .told{color:#2A2116}}
+:root[data-theme="light"] .thought .told{color:#2A2116}
 .fixes,.banner{border-left:0;border-radius:16px;background:color-mix(in srgb,var(--accent) 10%,var(--page))}
 .fixes .label{color:var(--ink);font-weight:700}
 .alert{border-left:0;border-radius:16px}

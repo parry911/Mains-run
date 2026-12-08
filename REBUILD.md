@@ -87,3 +87,8 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
   paper day; gaps become blocks <=3 h before the gym and <=2.5 h after, 15-min breaks). Saved as ai with rules:true and a summary saying so.
   The Change box still needs Claude; its error now says to tap rows to change times.
 - Tests: test_plan_my_day_still_plans_by_his_rules_when_claude_cannot, test_rule_plan_on_a_paper_day_late_start_has_no_gym_clash.
+
+## Thought box: gold bel (8 Dec 2026, live 1796713138-2c1d)
+- His pick (sketch 1, "more luxurious gold" + a background): metallic gold gradient vine (SVG corner piece + foot sprig, joined by a CSS gold stem),
+  black-velvet background with soft gold light top-right and bottom-left and a faint gold jaali pattern fading in from the top-right; ivory silk in light mode.
+  Labels ("From your tests", "Instructions to you", "Learning") in gold gradient text. The vine draws itself once per page load (not with reduced motion).
