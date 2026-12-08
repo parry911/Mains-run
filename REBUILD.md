@@ -92,3 +92,10 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - His pick (sketch 1, "more luxurious gold" + a background): metallic gold gradient vine (SVG corner piece + foot sprig, joined by a CSS gold stem),
   black-velvet background with soft gold light top-right and bottom-left and a faint gold jaali pattern fading in from the top-right; ivory silk in light mode.
   Labels ("From your tests", "Instructions to you", "Learning") in gold gradient text. The vine draws itself once per page load (not with reduced motion).
+
+## Fix: timetable flicker (8 Dec 2026, live 1796750945-908f)
+- His screen recording (8:50 pm): Study block 4 flipped between logged and not logged about once a second. The stored day was steady (version 20,
+  block logged) and a fresh page didn't flicker, so an older copy of the day kept being handed to the page's logs listener.
+- 33-sync: the logs listener now ignores a copy of a day it has already moved past (same content seen before, unless its savedAt is newer)
+  and a copy whose savedAt is more than a minute older than the newest seen. Real later changes (coaches, other devices) still come through.
+- Test: test_an_older_copy_of_the_day_does_not_flip_the_timetable_back (fails without the fix).

@@ -854,3 +854,25 @@ def test_rule_plan_on_a_paper_day_late_start_has_no_gym_clash():
         assert sum(s["e"] - s["t"] for s in segs if s["label"] == "Rest") <= 60
         assert all(b[0] >= a[1] for a, b in zip(kinds, kinds[1:]))   # in order, no overlaps
         assert kinds[-1][1] == 1380
+
+
+def test_an_older_copy_of_the_day_does_not_flip_the_timetable_back():
+    """8 Dec: his phone flipped Study block 4 between logged and not logged every second (an older copy of the day kept coming back)"""
+    new = {"ai": ai_day("2026-12-08", paper=False), "start": 300, "startHow": "ai", "startAt": 1, "savedAt": 1796743251082,
+           "blocks": {"s3": {"name": "Study block 5", "what": "Learning GS2 topic 20", "t": 1200, "e": 1290, "hours": 1.5, "at": 1,
+                             "tags": [{"k": "learn", "m": 90, "topic": "gs2-20"}]}}}
+    old = copy.deepcopy(new); old["blocks"] = {}; old["savedAt"] = new["savedAt"] - 40 * 60000
+    with App(now="2026-12-08 20:50", edit=with_day("2026-12-08", new)) as app:
+        app.settle(600)
+        r = lambda: row(app, "Study block 5").inner_text()
+        assert "GS2 topic 20" in r()
+        for i in range(3):
+            app.ext("logs/2026-12-08", old); app.settle(150)
+            assert "GS2 topic 20" in r(), "flipped back to the old copy"
+            app.ext("logs/2026-12-08", new); app.settle(150)
+            assert "GS2 topic 20" in r()
+        newer = copy.deepcopy(new); newer["savedAt"] += 5000                                   # a real later change still shows
+        newer["blocks"]["s1"] = {"name": "Study block 1", "what": "Learning GS2 topic 18", "t": 330, "e": 480, "hours": 2.5, "at": 2,
+                                 "tags": [{"k": "learn", "m": 150, "topic": "gs2-18"}]}
+        app.ext("logs/2026-12-08", newer); app.settle(200)
+        assert "GS2 topic 18" in row(app, "Study block 1").inner_text() and "GS2 topic 20" in r()
