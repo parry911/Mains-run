@@ -443,6 +443,9 @@ input,textarea,select{background:var(--page);border:1.5px solid var(--rule);bord
 .thought .pat b{font-weight:700}
 .thought .src2{color:var(--muted);font-size:12.5px}
 .thought .gm{font:600 20px/1.45 var(--gurmukhi);color:var(--gold)}
+.thought .actl{margin:0 0 2px;text-transform:none}
+.thought .told{line-height:1.55;white-space:pre-line}
+.thought ul.mine{margin:6px 0 0;padding-left:20px;font-size:14.5px;display:flex;flex-direction:column;gap:4px}
 .thought .do b{color:var(--ink)}
 .fixes,.banner{border-left:0;border-radius:16px;background:color-mix(in srgb,var(--accent) 10%,var(--page))}
 .fixes .label{color:var(--ink);font-weight:700}

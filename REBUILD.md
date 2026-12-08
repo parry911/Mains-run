@@ -61,3 +61,10 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - Coaches recreated 3 Dec with full powers (repos Mains-run, sos, GS3-flashcards, st-flashcards; change the page/SOS/sites in-run after one freeze
   question; "Mind log:" -> journal; lapses -> habits/retention): Nightly coach trig_015jVSKac3bUoH6YTDMEmFzh (Mon-Sat 9 pm IST),
   Sunday weekly review trig_01N3FeyhWW1JwKFCBYDa5Kic (Sun 5:39 pm IST). Old trig_01V8mZsUjCR8yYtmPsXdDPS9 / trig_0136ApBajYzfefQ5heLbS2Ap deleted.
+
+## His stories on the Today card (8 Dec 2026, live 1796699123-dd7b)
+- src/ first re-synced with the live page (the 5 Dec versions published from the second account); build == live byte-for-byte before the change.
+- coach/library entries with `told` (his own 9 pieces in three Acts, 8 Dec) load into MINE (33-sync) and take the Today thought card's story slot
+  every other day from 8 Dec (15-...part); the other days keep the built-in stories and science. Card shows act, title, the told text, "Instructions to you".
+- coach/lines.focus (the "Learning:" line) is English only (his rule, 8 Dec).
+- Test: test_his_own_stories_rotate_on_the_today_card_every_other_day. 15 older tests already fail on the 5 Dec live page (they predate those versions); unchanged.

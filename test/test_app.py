@@ -739,3 +739,36 @@ def test_sos_coach_gets_the_live_retention_count():
         assert "semen retention: day 142 today, counted live from his page" in ctx and "about 130 days" not in ctx
         assert "Retention: day 142 today (day 1 was 2026-07-15). Lapses logged: day 114 (not a reset)." in ctx
         assert app.errors == []
+
+
+# ---------- his own stories on the Today card (8 Dec) ----------
+
+MINE_LIB = {"videos": [
+    {"id": "old-video", "title": "A video", "gist": "g", "points": ["p"], "use": "u"},     # no 'told': stays in the coaches' bank only
+    {"id": "jholi-1", "act": "Act I: The Law of the Jholi", "title": "Palat Ke Teri Jholi: The Boomerang Law",
+     "told": "Koi manukh ro raha hai. This universe doesn't lose receipts.", "points": ["Audit what you put out.", "Own the verdict and move."]},
+    {"id": "dark-8", "act": "Act III: Execution in the Dark", "title": "Machiavelli vs. The Voice in Your Head",
+     "told": "Feelings noted. Feelings ignored. Move.", "points": ["Act while feeling like a fraud."]}]}
+
+
+def with_lib(seed):
+    seed["coach/library"] = copy.deepcopy(MINE_LIB)
+
+
+def test_his_own_stories_rotate_on_the_today_card_every_other_day():
+    with App(now="2026-12-08 09:00", edit=with_lib) as app:
+        app.settle(600)
+        assert [w for w in app.writes() if w["path"].startswith("coach/")] == []
+        t = app.text("#day aside.thought")
+        assert "Palat Ke Teri Jholi" in t and "doesn't lose receipts" in t and "Act I: The Law of the Jholi" in t
+        assert "Instructions to you:" in t and "Own the verdict and move." in t and "A video" not in t
+        assert "Learning:" in t
+        app.shot("today-his-story", full=True)
+    with App(now="2026-12-09 09:00", edit=with_lib) as app:      # the next day keeps the old stories and science
+        app.settle(600)
+        t = app.text("#day aside.thought")
+        assert "Palat Ke" not in t and "Machiavelli" not in t and "For you:" in t
+    with App(now="2026-12-10 09:00", edit=with_lib) as app:
+        app.settle(600)
+        t = app.text("#day aside.thought")
+        assert "Machiavelli vs. The Voice in Your Head" in t and "Act while feeling like a fraud." in t

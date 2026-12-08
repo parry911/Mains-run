@@ -10,11 +10,12 @@ async function boot(){
     if(u){try{const own=await u.isOwner();if(own===false)canWrite=false}catch(e){}}
     if(!d){clearTimeout(timer);sync(canWrite?"Saving on this device only.":"Read-only view.");render();return}
     db=d;
-    /* coach/*: approach (read by every coach), lessons (from his Test analysis), lines (distraction-free reminders), park (parking list) */
+    /* coach/*: approach (read by every coach), lessons (from his Test analysis), lines (the daily line), library (his own stories: entries with 'told' rotate on the Today card), park (parking list) */
     db.collection("coach").onSnapshot(q=>{let ch=false;(q.docs||[]).forEach(x=>{const v=x.data()||{};
       if(x.id==="lessons"&&!same(v,LESSONS)){LESSONS=v;ch=true}
       else if(x.id==="approach"){APPROACH=String(v.text||"")}
       else if(x.id==="lines"&&!same(v,LINES)){LINES=v;ch=true}
+      else if(x.id==="library"){const m=(Array.isArray(v.videos)?v.videos:[]).filter(e=>e&&e.told&&e.title);if(!same(m,MINE)){MINE=m;ch=true}}
       else if(x.id==="park"){const p=Array.isArray(v.items)?v.items:[];if(!same(p,PARK)){PARK=p;ch=true}}});
       if(ch)render()},e=>{});
     db.doc("plan/state").onSnapshot(s=>{let ch=false;if(!s.exists&&!s.metadata.fromCache&&canWrite&&Object.values(plan).some(v=>v&&Object.keys(v).length)){docState("plan/state",{}).base={};savePlan(true)}if(s.exists){const nx=Object.assign({tests:{},tasks:{},days:{},topics:{},law:{},drop:{},rules:{}},fromStore("plan/state",s.data()));if(!same(nx,plan)){plan=nx;ch=true}}if(!s.metadata.fromCache){live=true;clearTimeout(timer);if(canWrite&&s.exists)alignTests();calSoon(4000);sync(canWrite?"Synced across your devices.":"Read-only view of Perry's plan.");if(!bkDone&&canWrite){bkDone=true;setTimeout(()=>{backupSoon()},9000)}}if(ch){saveLocal();render();mirrorSoon()}},e=>{clearTimeout(timer);sync("Shared store unavailable ("+e.code+"). Using this device.")});

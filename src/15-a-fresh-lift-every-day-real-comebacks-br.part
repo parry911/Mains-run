@@ -79,7 +79,12 @@ function thoughtCard(d,p,T){
   const pool=LIFT.filter(x=>x.t!=="g"),n=pool.length,k=((diff(LIFT0,d)%n)+n)%n,c=pool[k],ls=lessonFor(d);
   const box=el("aside",{class:"thought","aria-label":"Thought for the day"});
   if(ls)box.append(el("p",{class:"pat"},el("b",{},"From your tests: "),String(ls.t),ls.src?el("span",{class:"src2"}," · "+ls.src):null));
-  if(c.t==="g")box.append(el("p",{class:"gm",lang:"pa"},c.gm),el("p",{class:"tr"},c.tr),el("p",{class:"mn"},c.mn),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.src));
+  /* 8 Dec: his own stories (coach/library entries with 'told') take every other day; the other days keep the stories and the science */
+  const kk=diff("2026-12-08",d),mine=MINE.length&&((kk%2)+2)%2===0?MINE[((Math.floor(kk/2)%MINE.length)+MINE.length)%MINE.length]:null;
+  if(mine){box.append(el("p",{class:"src2 actl"},String(mine.act||"Your stories")),el("p",{class:"tr"},el("b",{},String(mine.title))),el("p",{class:"mn told"},String(mine.told)));
+    const pts=(Array.isArray(mine.points)?mine.points:[]).filter(Boolean);
+    if(pts.length)box.append(el("p",{class:"do"},el("b",{},"Instructions to you:")),el("ul",{class:"mine"},...pts.map(x=>el("li",{},String(x)))));}
+  else if(c.t==="g")box.append(el("p",{class:"gm",lang:"pa"},c.gm),el("p",{class:"tr"},c.tr),el("p",{class:"mn"},c.mn),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.src));
   else box.append(el("p",{class:"tr"},el("b",{},c.h)),el("p",{class:"mn"},c.body),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.who,c.url?[" · ",el("a",{href:c.url,target:"_blank",rel:"noopener"},"source")]:null));
   box.append(el("p",{class:"do"},el("b",{},"Learning: "),focusLine(d)));
   return box;

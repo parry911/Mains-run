@@ -52,7 +52,7 @@ async function calSync(){
 }
 
 /* ---------- 5 Dec: the next paper, coming up, counters, parking list, weekly scorecards, backups ---------- */
-let LESSONS=null,APPROACH="",LINES=null,PARK=[],aheadAll=false,parkOpen=false,bkDone=false,courseRO=null;
+let LESSONS=null,APPROACH="",LINES=null,MINE=[],PARK=[],aheadAll=false,parkOpen=false,bkDone=false,courseRO=null;
 const tkey=(kind,n)=>kind+"-"+n;
 const passes=key=>{const a=(plan.learn||{})[key];return Array.isArray(a)?a:[]};
 function nextPaper(T,today){return T.find(t=>!t.done&&!t.opt&&t.kind!=="essay"&&t.date>=today&&(t.topics||[]).length)}
