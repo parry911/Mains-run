@@ -78,3 +78,12 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - planIssues also flags: desk runs over ~3 h, newspaper under 40 min, blocks over 3 h or under 1 h, a missing 4-5 pm gym (unless he says no gym).
   Plan my day now uses the same model as the Change box and sends its plan back once with the problems named (the Change box already did).
 - Tests: test_plan_my_day_sends_back_..., test_plan_my_day_keeps_a_good_plan_without_asking_again.
+
+## Planner without Claude, shower days (8 Dec 2026, live 1796709798-5f2d)
+- His rules: blocks 2.5-3 h before the gym (not "before lunch"); no shower-and-fruit slot (shower about every second day, he says "shower today"
+  when planning -> 20 min before the 4 pm gym); lunch 30 min, fruit there.
+- rulePlan(): when Claude can't plan (usage used up, offline, any error), Plan my day plans the day by his rules without Claude (Gurbani unless done,
+  newspaper 45 min at 10 or first after a 9:30+ start with a break after, lunch 1:30 unless breakfast was late, gym 4-5, dinner 7-7:45, paper 2:30+ on a
+  paper day; gaps become blocks <=3 h before the gym and <=2.5 h after, 15-min breaks). Saved as ai with rules:true and a summary saying so.
+  The Change box still needs Claude; its error now says to tap rows to change times.
+- Tests: test_plan_my_day_still_plans_by_his_rules_when_claude_cannot, test_rule_plan_on_a_paper_day_late_start_has_no_gym_clash.

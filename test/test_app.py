@@ -826,3 +826,31 @@ def test_plan_my_day_keeps_a_good_plan_without_asking_again():
         app.page.get_by_role("button", name="Plan my day").click(); app.settle(1000)
         assert len(app.prompts()) == 1
         assert app.store("logs/2026-12-09")["ai"]["segs"][1]["e"] == 570
+
+
+def test_plan_my_day_still_plans_by_his_rules_when_claude_cannot():
+    with App(now="2026-12-09 07:10", replies=[]) as app:       # no reply: usage used up / offline
+        app.page.fill("#aiWake", "07:15")
+        app.page.get_by_role("button", name="Plan my day").click(); app.settle(1200)
+        ai = app.store("logs/2026-12-09")["ai"]
+        got = [(s["t"], s["e"], s["type"], s["label"]) for s in ai["segs"]]
+        assert ai["rules"] is True and "without Claude" in ai["summary"]
+        assert (435, 465, "break", "Gurbani") in got and (600, 645, "news", "Breakfast and newspaper") in got
+        assert (960, 1020, "break", "Walk and gym") in got and (810, 840, "break", "Lunch") in got
+        study = [(t, e) for t, e, k, _ in got if k == "study"]
+        assert all(60 <= e - t <= 180 for t, e in study) and all(e - t <= 150 for t, e in study if t >= 1020)
+        assert sum(e - t for t, e in study) >= 600 and got[-1][1] == 1320
+        assert row(app, "Study block 1").count() == 1
+
+
+def test_rule_plan_on_a_paper_day_late_start_has_no_gym_clash():
+    with App(now="2026-12-08 11:20", replies=[]) as app:       # GS2 part 2 is on 8 Dec in the copied data
+        app.page.fill("#aiWake", "11:30"); app.page.fill("#aiLights", "23:00")
+        app.page.get_by_role("button", name="Plan my day").click(); app.settle(1200)
+        segs = app.store("logs/2026-12-08")["ai"]["segs"]
+        kinds = [(s["t"], s["e"], s["type"]) for s in segs]
+        assert (720, 765, "news") in kinds and (690, 720, "break") in kinds   # Gurbani, then breakfast and the newspaper
+        assert not any(l == "Lunch" for l in [s["label"] for s in segs])        # a noon breakfast is lunch
+        assert sum(s["e"] - s["t"] for s in segs if s["label"] == "Rest") <= 60
+        assert all(b[0] >= a[1] for a, b in zip(kinds, kinds[1:]))   # in order, no overlaps
+        assert kinds[-1][1] == 1380

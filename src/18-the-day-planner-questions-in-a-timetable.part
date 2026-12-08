@@ -10,12 +10,12 @@ Gurbani
 - 30 min, first thing after waking. If I say it's done, leave it out. If a late wake pushes it out, put it around 6:30 pm.
 
 Gym
-- Walk and gym every day from 4:00 to 5:00 pm (my rule from 8 Dec), then shower and fruit right after, about 5:00–5:20 pm. The study block before it ends at 4:00 pm; no break or tiny study block squeezed in before the gym. Leave the gym out only if I say no gym today, or a paper is written at that time.
+- Walk and gym every day from 4:00 to 5:00 pm (my rule from 8 Dec). The study block before it ends at 4:00 pm; no break or tiny study block squeezed in before the gym. Leave the gym out only if I say no gym today, or a paper is written at that time.
+- Shower about every second day: no daily shower slot. On a shower day I'll say so when I plan the day ("shower today"); then put a 20-min shower right before the 4 pm gym. No separate fruit slot: lunch is 30 min and fruit, if any, goes there.
 
 Study blocks and breaks
-- I prefer long blocks: in the first half of the day (before lunch) study blocks of 2.5–3 h; after lunch 1.5–2.5 h. Never a study block over 3 h, and never one under 1 h (no 30-min fragments; fold the time into a neighbouring block).
+- I prefer long blocks: before the gym, study blocks of 2.5–3 h; after the gym 1.5–2.5 h. Never a study block over 3 h, and never one under 1 h (no 30-min fragments; fold the time into a neighbouring block).
 - Never two study blocks back to back; between them a break of 10–30 min, boring (no phone). Counting the newspaper as desk time, never more than 3 h at the desk without a break.
-- Shower and fruit right after the gym (about 5:00–5:20 pm).
 - Dinner, a short walk and phone around 7–8 pm (40–60 min), then an evening study session.
 - I crash around 5–6 pm unless the day has some rest; on long days put a rest or short sleep in the early afternoon.
 
@@ -92,7 +92,38 @@ function cleanPlan(v,from,keep,old){
   lights=Math.max(lights,out[out.length-1].e);
   return{segs:out,lights,summary:String(v.summary||"").slice(0,200)};
 }
-const aiErr=e=>e&&e.code==="not_granted"?"Planning isn't available in this view of the page.":e&&e.code==="rate_limited"?"Too many requests just now. Try again in a minute.":e&&e.code==="bad_plan"?"That plan came back garbled. Try again.":"Couldn't plan right now. Check your connection and try again.";
+/* 8 Dec: when Claude can't plan (usage used up, offline, any error), the day is still planned, by his day rules, without Claude.
+   Gurbani unless done, newspaper 45 min at 10:00 (first if he starts after 9:30) with a break after it, a 30-min lunch at 1:30,
+   walk and gym 4-5 pm, dinner 7-7:45 pm, a paper at 2:30 pm on a paper day; the gaps become study blocks of up to 3 h before the gym
+   and 2.5 h after (15-min breaks, no block under 1 h, never 3 h+ at the desk with the newspaper). */
+function rulePlan(d,from,lights,a){
+  a=a||{};const txt=((a.fixed||"")+" "+(a.more||"")).toLowerCase(),T=TS||[],tt=testOn(d,T),r5=m=>Math.round(m/5)*5;
+  const fx=[],add=(t,e,label,type)=>{if(e>t&&e>from&&t<lights)fx.push({t:Math.max(t,from),e:Math.min(e,lights),label,type})};
+  let c=from;
+  if(!/gurbani[^.,;]*(done|did|finished|over)|(done|did)[^.,;]*gurbani/.test(txt)){add(c,c+30,"Gurbani","break");c+=30}
+  const newsDone=/(newspaper|news)[^.,;]*(done|read|finished)/.test(txt);
+  if(!newsDone){if(c>=570){add(c,c+45,"Breakfast and newspaper","news");add(c+45,c+60,"Break, no phone","break");c+=60}
+    else{add(600,645,"Breakfast and newspaper","news");add(645,660,"Break, no phone","break")}}
+  const paper=tt&&!tt.written&&!tt.delhi&&tt.kind!=="essay"?(()=>{const s=Math.max(870,r5(c+120));return{t:s,e:s+180}})():null;
+  if(paper){add(paper.t-30,paper.t,"Rest before paper","break");add(paper.t,paper.e,tt.name.split(" · ")[0]+" paper","paper");add(paper.e,paper.e+20,"Break","break")}
+  const lunchAt=paper&&paper.t<=840?paper.t-75:810,lateBreakfast=!newsDone&&from>=630;if(c<lunchAt+20&&!lateBreakfast)add(lunchAt,lunchAt+30,"Lunch","break");
+  const noGym=/no gym|skip(ping)? (the )?gym|without gym/.test(txt);
+  const gymOn=!noGym&&!(paper&&paper.t<1020&&paper.e>960);if(gymOn)add(960,1020,"Walk and gym","break");
+  if(/shower/.test(txt)&&!/no shower/.test(txt))add(gymOn?940:1020,gymOn?960:1040,"Shower","break");
+  if(lights>=1215)add(1140,1185,"Dinner, walk and phone","break");
+  fx.sort((x,y)=>x.t-y.t);const fixed=[];fx.forEach(s=>{const p=fixed[fixed.length-1];if(p&&s.t<p.e)s.t=p.e;if(s.e-s.t>=5)fixed.push(s)});
+  const segs=[];let cur=from;
+  const fill=(s,e,after)=>{let gap=e-s;if(gap<=0)return;
+    if(gap<55){segs.push({t:s,e,label:"Rest",type:"break"});return}
+    const mx=s<960?180:150,nextNews=after&&after.type==="news"?135:mx;
+    let n=1;while(n<8&&(gap-15*(n-1))/n>Math.min(mx,nextNews))n++;
+    const len=r5((gap-15*(n-1))/n);let t=s;
+    for(let i=0;i<n;i++){const e2=i===n-1?e:t+len;segs.push({t,e:e2,label:"Study block",type:"study"});t=e2;if(i<n-1){segs.push({t,e:t+15,label:"Break, no phone",type:"break"});t+=15}}};
+  fixed.forEach(s=>{fill(cur,s.t,s);segs.push(s);cur=s.e});fill(cur,lights,null);
+  segs.forEach((s,i)=>{s.id="r"+i+Math.random().toString(36).slice(2,6);s.note=""});
+  return{segs,lights,summary:"Planned from your day rules, without Claude (it couldn't plan just now). Tap any row to change its time."};
+}
+const aiErr=e=>e&&e.code==="not_granted"?"Planning isn't available in this view of the page.":e&&e.code==="rate_limited"?"Too many requests just now. Try again in a minute.":e&&e.code==="bad_plan"?"That plan came back garbled. Try again.":"Claude can't answer right now (your usage may be used up, or the connection dropped). Tap any row in the timetable to change its time yourself.";
 let aiBusy={},aiAsk={},aiDraft={};
 function suggestions(d){
   const T=TS,tt=testOn(d,T),pend=T.filter(t=>!t.done&&!t.opt),out=[];
@@ -132,7 +163,11 @@ function askCard(d,T,l){
       delete aiAsk[d];delete aiDraft[d];
       const prev=aiOf(l);
       patchLog(d,{ai:{segs:c.segs,lights:c.lights,summary:c.summary,answers:a,at:Date.now(),prev:prev?{segs:prev.segs,lights:prev.lights,summary:prev.summary||""}:null},start:l.start!=null?l.start:from,startHow:l.startHow||"ai",startAt:l.startAt||Date.now(),custom:null,slots:null,lightsAt:null});
-    }catch(e){go.disabled=false;go.textContent="Plan my day";msg.textContent=aiErr(e)}
+    }catch(e){
+      /* Claude couldn't plan (usage used up, offline): plan by his rules instead, so the day still gets planned */
+      try{const c=rulePlan(d,from,lo<from-180?lo+1440:(lo<=from?lo+1440:lo),a);delete aiAsk[d];delete aiDraft[d];const prev=aiOf(l);
+        patchLog(d,{ai:{segs:c.segs,lights:c.lights,summary:c.summary,answers:a,at:Date.now(),rules:true,prev:prev?{segs:prev.segs,lights:prev.lights,summary:prev.summary||""}:null},start:l.start!=null?l.start:from,startHow:l.startHow||"ai",startAt:l.startAt||Date.now(),custom:null,slots:null,lightsAt:null});
+      }catch(e2){go.disabled=false;go.textContent="Plan my day";msg.textContent=aiErr(e)}}
   }},"Plan my day");
   const q=(lab,...kids)=>el("div",{class:"field",style:"display:flex;flex-direction:column;gap:8px"},el("span",{class:"label"},lab),...kids);
   return el("section",{class:"work",style:"padding:14px;display:flex;flex-direction:column;gap:16px"},
@@ -160,7 +195,7 @@ function planIssues(segs,lights,from,noGym){
     if(s.type==="study"&&m>185)out.push("a "+dur(m)+" study block at "+t24(s.t)+" (blocks are at most 3 h)");
     if(s.type==="study"&&m<55&&s.t>=from)out.push("a "+m+"-min study block at "+t24(s.t)+" (no blocks under 1 h; fold it into a neighbour)")});
   if(!noGym&&lights>=1020&&from<=960){const gym=segs.some(s=>s.type==="break"&&/gym|workout/i.test(s.label)&&s.t<=965&&s.e>=1015),paper=segs.some(s=>s.type==="paper"&&s.t<1020&&s.e>960);
-    if(!gym&&!paper)out.push("walk and gym must be 16:00–17:00 (his rule), with shower and fruit right after");}
+    if(!gym&&!paper)out.push("walk and gym must be 16:00–17:00 (his rule)");}
   return out;
 }
 const studyMin=segs=>segs.reduce((s,x)=>s+(x.type==="study"||x.type==="news"?x.e-x.t:0),0);
@@ -201,7 +236,7 @@ async function applyChange(d,req){
   const base="You re-plan Perry's study day after a change he asks for. Treat the day as ONE timetable: apply his change, then re-fit everything around it so the whole rest of the day still works and follows his rules.\n\nHIS RULES:\n"+bookText()+"\n\nTODAY:\n"+aiContext(d)+"\n\nCURRENT PLAN (lights out "+t24(p.lights)+", "+Math.round(before)+" min of study and newspaper still ahead):\n"+JSON.stringify(cur)+"\n\n"+(isToday?"It is now "+t24(now)+".\n":"")+
   "HOW TO APPLY THE CHANGE:\n"+
   "1. Do exactly what he asks: move, add, remove, resize or retime any slot, except slots marked done:true, which stay exactly as they are.\n"+
-  "2. Then re-plan every slot from the earliest time his change touches (or from now, if later) to lights out as one coherent sequence: no overlaps, no gaps, study blocks of 2.5–3 h before lunch and 1.5–2.5 h after (never over 3 h, never under 1 h), a 10–30 min break between study blocks (never two study blocks back to back, and the newspaper slot is desk time, not a break: never more than 3 h of study and newspaper in a row), the newspaper 45–50 min (never under 40), walk and gym 4:00–5:00 pm unless he says otherwise, meals, shower, Gurbani, gym and dinner kept near their usual times unless the change forces them to move, and anything he named at a fixed time kept at that time.\n"+
+  "2. Then re-plan every slot from the earliest time his change touches (or from now, if later) to lights out as one coherent sequence: no overlaps, no gaps, study blocks of 2.5–3 h before the gym and 1.5–2.5 h after (never over 3 h, never under 1 h), a 10–30 min break between study blocks (never two study blocks back to back, and the newspaper slot is desk time, not a break: never more than 3 h of study and newspaper in a row), the newspaper 45–50 min (never under 40), walk and gym 4:00–5:00 pm unless he says otherwise, meals, shower, Gurbani, gym and dinner kept near their usual times unless the change forces them to move, and anything he named at a fixed time kept at that time.\n"+
   "3. 'Move X by N minutes' or 'shift X and the day accordingly': move X by N and shift every later slot by the same N, in order. If that runs past lights out, shorten the last study block(s) to fit (breaks never under 10 min) unless he also moved lights out.\n"+
   "4. Moving one slot to another part of the day (for example the newspaper to the evening): take it out of its old place and close that hole (pull the later slots earlier or lengthen the neighbouring study blocks within 2.5 h), then make room at the new place by re-fitting the slots around it. Keep the day's remaining study time about the same as now unless he asks for more or less.\n"+
   "5. Slots that ended before now and aren't done stay as they are, unless he says what really happened in them.\n"+
