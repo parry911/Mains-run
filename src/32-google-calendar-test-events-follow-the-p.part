@@ -51,3 +51,128 @@ async function calSync(){
   else if(names.length)sync("Google Calendar updated: "+names.join(", ")+".");
 }
 
+/* ---------- 5 Dec: the next paper, coming up, counters, parking list, weekly scorecards, backups ---------- */
+let LESSONS=null,APPROACH="",LINES=null,PARK=[],aheadAll=false,parkOpen=false,bkDone=false,courseRO=null;
+const tkey=(kind,n)=>kind+"-"+n;
+const passes=key=>{const a=(plan.learn||{})[key];return Array.isArray(a)?a:[]};
+function nextPaper(T,today){return T.find(t=>!t.done&&!t.opt&&t.kind!=="essay"&&t.date>=today&&(t.topics||[]).length)}
+function setPasses(k,arr){const L=Object.assign({},plan.learn);if(arr.length)L[k]=arr;else delete L[k];plan.learn=L;savePlan()}
+function addPass(t,n){const k=tkey(t.kind,n),ps=passes(k);if(ps.length>=3)return;setPasses(k,ps.concat([todayIST()]));sync(KL(t.kind)+" topic "+n+": pass "+(ps.length+1)+" saved. Tap the topic to undo.")}
+function nextPaperSection(T,today){
+  const sec=el("section",{class:"np"}),t=nextPaper(T,today);
+  if(!t){sec.append(el("div",{class:"section-h"},el("h3",{},"Next paper")),el("p",{class:"note",style:"margin:0"},"No GS paper ahead in this run."));return sec}
+  const dd=diff(today,t.date),keys=t.topics.map(n=>tkey(t.kind,n)),cnt=x=>keys.filter(k=>passes(k).length>=x).length,hh=keys.reduce((s,k)=>s+topicHours(k),0);
+  sec.append(el("div",{class:"section-h"},el("h3",{},"Next paper: "+t.name.split(" · ")[0]),el("span",{class:"sumline"},nice(t.date)+" · "+(dd===0?"today":dd===1?"tomorrow":"in "+dd+" days"))),
+    el("p",{class:"note",style:"margin:0 0 6px"},"Learnt once: "+cnt(1)+" of "+keys.length+" topics"+(cnt(2)?" · twice: "+cnt(2):"")+(cnt(3)?" · three times: "+cnt(3):"")+(hh?" · "+hrs(hh)+" of learning tagged to them":"")+". After each pass, tap + pass."));
+  const ul=el("ul",{class:"todo np-list"});
+  t.topics.forEach(n=>{const k=tkey(t.kind,n),ps=passes(k),h=topicHours(k),url=(plan.sheets||{})[k];
+    const nm=el("span",{class:"np-nm",role:"button",tabindex:"0","aria-label":"Topic "+n+": passes and sheet link"},el("b",{},n),(GS[t.kind]||{})[n]||"",
+      (h||ps.length)?el("span",{class:"sub"},(h?hrs(h)+" learning":"")+(h&&ps.length?" · ":"")+(ps.length?"last pass "+short(ps[ps.length-1]):"")):null);
+    if(canWrite){nm.addEventListener("click",()=>openTopic(t,n));nm.addEventListener("keydown",e=>{if(e.key==="Enter")openTopic(t,n)})}
+    ul.append(el("li",{},el("span",{class:"dots","aria-label":ps.length+" of 3 passes"},[0,1,2].map(i=>el("i",{class:i<ps.length?"on":""}))),nm,
+      el("span",{class:"row",style:"gap:6px;flex-wrap:nowrap"},url&&/^https:\/\//.test(url)?el("a",{class:"linkish",href:url,target:"_blank",rel:"noopener"},"Sheet"):null,
+        canWrite&&ps.length<3?el("button",{class:"mini",onclick:()=>addPass(t,n)},"+ pass"):el("span",{class:"note"},ps.length>=3?"done":""))))});
+  sec.append(ul);
+  return sec;
+}
+function openTopic(t,n){
+  const k=tkey(t.kind,n),ps=passes(k),url=(plan.sheets||{})[k]||"";
+  const uIn=el("input",{type:"url",id:"tpUrl",placeholder:"https://… (its sheet in Notion)",value:url});
+  const saveLink=()=>{const v=uIn.value.trim(),sh=Object.assign({},plan.sheets);if(v&&/^https:\/\//.test(v))sh[k]=v.slice(0,500);else delete sh[k];plan.sheets=sh;savePlan()};
+  openSheet([el("div",{},el("span",{class:"label"},KL(t.kind)+" topic "+n+" · "+ps.length+(ps.length===1?" pass":" passes")),el("h3",{},(GS[t.kind]||{})[n]||"")),
+    el("p",{class:"note",style:"margin:0"},ps.length?"Passes on "+ps.map(short).join(", ")+(topicHours(k)?" · "+hrs(topicHours(k))+" of learning tagged to it":""):"No pass yet."),
+    el("div",{class:"field"},el("label",{class:"label",for:"tpUrl"},"Link to its sheet (optional)"),uIn),
+    el("div",{class:"btns"},ps.length?el("button",{onclick:()=>{closeSheet();setPasses(k,ps.slice(0,-1))}},"Remove last pass"):null,
+      el("button",{onclick:()=>{closeSheet();saveLink()}},"Save link"),
+      ps.length<3?el("button",{class:"primary",onclick:()=>{const v=uIn.value.trim();closeSheet();if(v!==url)saveLink();addPass(t,n)}},"Pass "+(ps.length+1)+" done today"):null)],"Topic");
+}
+/* counters: CA notes May–August (pages, counted down by the pages on his CA tags) and Law Optional (the Law tab's ticks) */
+const CA_BY="2026-12-31",LAW_BY="2027-01-31",CA_M=[["may","May"],["jun","June"],["jul","July"],["aug","August"]];
+function caPagesDone(){const at=+((plan.ca||{}).at)||0;let n=0;Object.values(logs).forEach(l=>Object.values((l&&l.blocks)||{}).forEach(x=>{if((+x.at||0)>=at)(x.tags||[]).forEach(g=>{if(g.k==="ca")n+=+g.n||0})}));return n}
+function caLeftBy(){const c=plan.ca;if(!c||!c.base)return null;let done=caPagesDone();const o={};CA_M.forEach(([k])=>{const b=Math.max(0,+c.base[k]||0),u=Math.min(b,done);o[k]=b-u;done-=u});return o}
+function caLeft(){const o=caLeftBy();return o?Object.values(o).reduce((s,v)=>s+v,0):null}
+function counterBox(today){
+  const box=el("div",{class:"counters"}),by=caLeftBy(),left=caLeft(),cd=Math.max(1,diff(today,CA_BY)+1);
+  const cur=by?CA_M.find(([k])=>by[k]>0):null;
+  box.append(el("div",{class:"ctr"},el("b",{},"CA notes, May–August"),
+    el("span",{class:"note"},left==null?"Enter the pages left in each month once. Tag CA blocks with their pages and this counts down.":left?left+" pages left"+(cur?" (now "+cur[1]+")":"")+" · about "+Math.ceil(left/cd)+" a day finishes them by "+short(CA_BY)+".":"All done. That's the backlog cleared."),
+    canWrite?el("button",{class:"linkish",onclick:openCaEdit},left==null?"Enter pages":"Update the count"):null));
+  const ll=lawLeft(),lw=Math.max(1,(diff(today,LAW_BY)+1)/7);
+  box.append(el("div",{class:"ctr"},el("b",{},"Law Optional, Short Plus"),el("span",{class:"note"},ll?ll+" of "+LAW_TOTAL+" topics left · about "+(Math.round(ll/lw*10)/10)+" a week finishes them by "+short(LAW_BY)+".":"All done."),el("button",{class:"linkish",onclick:()=>setView("law")},"Law tab")));
+  return box;
+}
+function openCaEdit(){
+  const by=caLeftBy()||{},ins={};
+  const rows=CA_M.map(([k,lab])=>{const i=el("input",{type:"number",id:"ca-"+k,min:"0",max:"3000",step:"1",inputmode:"numeric",style:"width:110px",value:by[k]!=null?String(by[k]):""});ins[k]=i;
+    return el("div",{class:"row",style:"gap:10px"},el("label",{for:"ca-"+k,style:"min-width:5rem"},lab),i,el("span",{class:"note"},"pages left"))});
+  openSheet([el("div",{},el("span",{class:"label"},"CA notes counter"),el("h3",{},"Pages left in each month")),
+    el("p",{class:"note",style:"margin:0"},"Your best count is fine. Saving starts a fresh count from now; the pages you put on CA tags after this count it down."),
+    ...rows,
+    el("div",{class:"btns"},el("button",{onclick:closeSheet},"Cancel"),el("button",{class:"primary",onclick:()=>{const b={};CA_M.forEach(([k])=>{const v=Math.round(+ins[k].value);if(ins[k].value!==""&&!isNaN(v)&&v>=0)b[k]=v});closeSheet();plan.ca={base:b,at:Date.now()};savePlan()}},"Save"))],"CA pages");
+}
+/* coming up: every paper, dated job, review, mock and target ahead, in date order */
+function aheadRows(T,today){
+  const rows=[];
+  T.filter(t=>!t.done&&!t.opt&&t.date>=today).forEach(t=>rows.push({d:t.date,t:t.name.split(" · ")[0]+(t.delhi?", Delhi":""),k:t.kind}));
+  runAll().filter(x=>!x.done&&(x.ws==="job"||x.ws==="review"||x.cal)).forEach(x=>{const d=x.d||x.by;if(d&&d>=today)rows.push({d,t:x.t,k:x.ws==="mock"?"essay":x.ws==="review"?"law":"",by:!x.d})});
+  rows.push({d:CA_BY,t:"CA notes, May–August, finished",k:""},{d:LAW_BY,t:"Law Optional, Short Plus, finished",k:"law"},{d:"2027-05-23",t:"UPSC Prelims",k:"gs2"});
+  return rows.filter(r=>r.d>=today).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+}
+function aheadSection(T,today){
+  const sec=el("section",{class:"np"}),rows=aheadRows(T,today),show=aheadAll?rows:rows.slice(0,8);
+  sec.append(el("div",{class:"section-h"},el("h3",{},"Coming up"),el("span",{class:"sumline"},rows.length+" dates ahead")),counterBox(today));
+  const ul=el("ul",{class:"ahead"});
+  show.forEach(r=>{const dd=diff(today,r.d);ul.append(el("li",{},el("span",{class:"tm"},short(r.d)),el("span",{class:"nm",style:r.k?"--kc:"+KC(r.k):null},r.t+(r.by?" (deadline)":"")),el("span",{class:"note"},dd===0?"today":dd===1?"tomorrow":dd+" days")))});
+  sec.append(ul);
+  if(rows.length>8)sec.append(el("button",{class:"linkish",onclick:()=>{aheadAll=!aheadAll;renderDay(TS)}},aheadAll?"Show fewer":"Show all "+rows.length));
+  return sec;
+}
+/* parking list: ideas for the page, the coaches or the notes wait here for the Sunday review */
+function parkSection(){
+  const sec=el("section",{class:"np"}),open=PARK.filter(x=>x&&!x.done);
+  const inp=el("input",{type:"text",id:"parkIn",maxlength:"200",placeholder:"An idea for the system? Park it for Sunday"});
+  const add=async()=>{const t=inp.value.trim();if(!t||!db||!canWrite)return;inp.disabled=true;
+    try{const r=db.doc("coach/park"),s=await r.get(),cur=s&&s.exists?s.data():{};const items=(cur.items||[]).concat([{at:Date.now(),text:t.slice(0,200)}]).slice(-60);
+      if(s&&s.exists)await r.update({items});else await r.set({items});inp.value="";sync("Parked for Sunday.")}catch(e){sync("Couldn't park that just now. Try again.")}finally{inp.disabled=false}};
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")add()});
+  const det=el("details",{class:"planday"},el("summary",{},el("b",{},"Parking list"),el("span",{class:"note",style:"margin-left:8px"},open.length?open.length+" waiting for Sunday":"empty")),
+    el("p",{class:"note",style:"margin:8px 0"},"Ideas for the page, the coaches or your notes go here, not into study time. The Sunday review goes through them."),
+    canWrite?el("div",{class:"row",style:"flex-wrap:nowrap"},inp,el("button",{class:"mini",onclick:add},"Park")):null,
+    open.length?el("ul",{class:"args",style:"margin-top:10px"},open.slice(-8).reverse().map(x=>el("li",{},String(x.text||"")))):null);
+  if(parkOpen)det.open=true;det.addEventListener("toggle",()=>{parkOpen=det.open});
+  sec.append(det);return sec;
+}
+/* the week in numbers: shown on the Plan tab and written to scorecard/<Monday> for the Sunday review and the 10 and 31 Jan reviews */
+function weekCard(mon,sun,today){
+  const o={week:mon,to:sun,hours:0,learnH:0,focusH:0,writeH:0,answers:0,caH:0,pages:0,lawH:0,newsH:0,notesH:0,claudeH:0,untaggedH:0,passes:0,written:[],moves:0,nights:0,bedOk:0,mornings:0,wakeOk:0,legendDays:0,daysLogged:0};
+  for(let d=mon;d<=sun&&d<=today;d=add(d,1)){const h=dayHours(d);if(h!=null){o.hours+=h;o.daysLogged++}const g=dayTags(d);
+    o.learnH+=g.learn/60;o.focusH+=g.focus/60;o.writeH+=g.write/60;o.answers+=g.answers;o.caH+=g.ca/60;o.pages+=g.pages;o.lawH+=g.law/60;o.newsH+=g.news/60;o.notesH+=g.notes/60;o.claudeH+=g.claude/60;o.untaggedH+=g.untagged/60;
+    if(bigDay(d))o.legendDays++;
+    const l=logs[d]||{};if(l.asleep!=null){o.nights++;if(l.asleep>=720&&l.asleep<=RULES.bedBy)o.bedOk++}
+    if(l.start!=null){o.mornings++;if(l.start>=RULES.wakeFrom&&l.start<=RULES.wakeTo)o.wakeOk++}}
+  Object.values(plan.learn||{}).forEach(a=>(Array.isArray(a)?a:[]).forEach(x=>{if(x>=mon&&x<=sun)o.passes++}));
+  (TS||tests()).forEach(t=>{if(t.written&&t.writtenOn&&t.writtenOn>=mon&&t.writtenOn<=sun)o.written.push(t.name.split(" · ")[0]);o.moves+=t.moves.filter(m=>!m.auto&&m.at>=P(mon)&&m.at<P(sun)+DAY).length});
+  ["hours","learnH","focusH","writeH","caH","lawH","newsH","notesH","claudeH","untaggedH"].forEach(k=>{o[k]=Math.round(o[k]*100)/100});
+  return o;
+}
+let scLast="";
+async function writeScorecards(){if(!db||!canWrite||!live)return;
+  try{const td=todayIST(),mon=add(td,-((dow(td)+6)%7)),pm=add(mon,-7),cards=[weekCard(pm,add(pm,6),td),weekCard(mon,add(mon,6),td)].filter(c=>c.to>=START);
+    const s=JSON.stringify(cards);if(s===scLast)return;scLast=s;
+    for(const c of cards)await db.doc("scorecard/"+c.week).set(Object.assign({updatedAt:Date.now(),note:"Written by the Mains Run page from his logs and tags. Read-only for coaches."},c))}catch(e){scLast=""}}
+/* weekly backup inside the page: the first open on a Sunday, or after 7 days without one; the newest three are kept */
+async function backupSoon(){if(!db||!canWrite)return;
+  try{const td=todayIST(),ir=db.doc("backup/index"),is=await ir.get(),ix=is&&is.exists?is.data():{};const list=Array.isArray(ix.list)?ix.list:[],last=list[list.length-1];
+    if(last&&last===td)return;if(last&&dow(td)!==0&&diff(last,td)<7)return;
+    const coll=async c=>{try{const q=await db.collection(c).get();return Object.fromEntries((q.docs||[]).map(x=>[x.id,x.data()]))}catch(e){
+      try{return await new Promise((res,rej)=>{let un=null;un=db.collection(c).onSnapshot(q=>{if(q.metadata&&q.metadata.fromCache)return;res(Object.fromEntries((q.docs||[]).map(x=>[x.id,x.data()])));setTimeout(()=>{try{un&&un()}catch(x){}},0)},rej)})}catch(x){return null}}};
+    const ids=[],put=async(id,body)=>{if(JSON.stringify(body).length>240000)return;await db.doc("backup/"+id).set(body);ids.push(id)};
+    await put(td+"-plan",{at:Date.now(),state:plan,run});
+    const ch={};Object.keys(logs).sort().forEach(k=>{const h=k.slice(0,7)+(+k.slice(8)<=15?"a":"b");(ch[h]=ch[h]||{})[k]=logs[k]});
+    for(const [h,v] of Object.entries(ch))await put(td+"-logs-"+h,{at:Date.now(),logs:v});
+    for(const c of ["journal","coach","habits","food","study","scorecard"]){const v=await coll(c);if(v&&Object.keys(v).length)await put(td+"-"+c,{at:Date.now(),docs:v})}
+    const docs=Object.assign({},ix.docs||{},{[td]:ids}),all=list.filter(x=>x!==td).concat([td]),keep=all.slice(-3);
+    for(const g of all.slice(0,-3)){for(const id of (docs[g]||[])){try{await db.doc("backup/"+id).delete()}catch(e){}}delete docs[g]}
+    await ir.set({list:keep,docs,note:"Weekly copies of the page's data, made by the page itself. The newest three are kept."})
+  }catch(e){}}
+

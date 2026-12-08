@@ -4,7 +4,8 @@ function renderAlerts(T,today){
   T.filter(t=>!t.done&&!t.opt&&t.date<today).forEach(t=>{const sug=freeDay(T,today);
     box.append(el("div",{class:"alert"},el("p",{},el("b",{},t.name+" was due "+nice(t.date)+". "),"Write it on "+nice(sug)+", the first day without another test, or skip it."),
       el("div",{class:"row"},canWrite?el("button",{class:"accent",onclick:()=>openMove(t.id,sug)},"Reschedule or skip"):null,canWrite?el("button",{onclick:()=>setField(t.id,{done:true,writtenOn:todayIST()})},"I wrote it"):null)))});
-  const nx=T.filter(t=>!t.done&&!t.opt&&t.kind!=="essay"&&t.date>today).slice(0,2);
+  /* 5 Dec: the old prep-shortfall warning measured the retired GS plan items, so it stays off; the pace check is the nightly coach's job */
+  const nx=[];
   nx.forEach(t=>{const sf=shortfall(t,T);if(!sf)return;
     box.append(el("div",{class:"alert"},el("p",{},el("b",{},t.name+": "+sf.k+(sf.k===1?" topic won't":" topics won't")+" get covered. "),
       "About "+dur(sf.avail)+" of prep is left before "+short(t.date)+"; the "+sf.pend.length+" open topics need about "+dur(sf.need)+". Drop the least likely topics, or move the test."),

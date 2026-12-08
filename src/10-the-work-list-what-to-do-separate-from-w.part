@@ -40,8 +40,8 @@ function workItems(d,T,p){
   const nextGS=pending.filter(t=>t.kind!=="essay"&&t.date>d);
   const blockMin=role=>segs?segs.filter(x=>x.k==="block"&&x.role===role).reduce((s,x)=>s+x.e-x.t,0):0;
   const sunday=dow(d)===0;
-  /* from 2 Dec the day's work comes from the plan (plan/run) */
-  if(d>=RUN_FROM){const R=runOn(d);if(R.length)return runWork(d,T,p,R)}
+  /* from 2 Dec the day's work comes from the plan (plan/run); from 5 Dec learning lives in the Next paper panel, so an empty day stays short */
+  if(d>=RUN_FROM)return runWork(d,T,p,runOn(d));
   if(kind==="off"||kind==="light")return out;
   if(kind==="centre"){if(tt)I({id:"w-"+tt.id,title:"Write "+tt.name,detail:"At the centre. Follow its clock; attempt all 20.",min:180,pri:0,kind:tt.kind,paper:tt.id});return out}
   if(kind==="gstest"&&tt){

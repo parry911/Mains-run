@@ -1,5 +1,5 @@
 <style>
-#sosBtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--margin);color:#fff;border:0;border-radius:999px;padding:14px 22px;font:800 15px/1 var(--display);letter-spacing:.08em;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+#sosBtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--fill);color:var(--fill-ink);border:0;border-radius:999px;padding:14px 22px;font:800 15px/1 var(--display);letter-spacing:.08em;box-shadow:0 8px 22px rgba(0,0,0,.25)}
 #sosOv{position:fixed;inset:0;z-index:60;background:rgba(10,16,28,.55);display:flex;align-items:flex-end;justify-content:center}
 #sosOv[hidden]{display:none!important}
 #sosSheet{background:var(--page);color:var(--ink);width:100%;max-width:640px;height:min(86vh,760px);border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding:16px 16px calc(14px + env(safe-area-inset-bottom,0px));gap:12px;box-sizing:border-box}
@@ -18,7 +18,7 @@
 .sos-in{display:flex;gap:8px;align-items:flex-end}
 .sos-in textarea{min-height:50px;max-height:150px;flex:1;font-size:16px}
 .sos-in button{flex:none;padding:13px 15px;border-radius:12px}
-.sos-mic[data-on="1"]{background:var(--margin);border-color:var(--margin);color:#fff}
+.sos-mic[data-on="1"]{background:var(--fill);border-color:var(--fill);color:var(--fill-ink)}
 .sos-food li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
 .sos-food{list-style:none;margin:0;padding:0}
 /* the SOS button never covers a sheet's Save button */

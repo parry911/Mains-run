@@ -16,12 +16,12 @@ function renderTests(T,today){
     }else if(!t.uploaded){pill=el("span",{class:"pill late"},t.kind==="essay"?"Send to SP":"Upload by "+short(t.win));acts.append(pill);B(t.kind==="essay"?"Sent":"Uploaded",()=>setField(t.id,{uploaded:true,uploadedOn:todayIST()}),"accent");B("Undo",()=>setField(t.id,{done:false,one:null}))}
     else if(!t.back){pill=el("span",{class:"pill"},"Back ≈ "+short(backBy));acts.append(pill);B("Copy back",()=>setField(t.id,{back:true}))}
     else{pill=el("span",{class:"pill done"},t.fix?"Reviewed":"Evaluated");acts.append(pill)}
-    const tk=ticks(t.id),dr=drops(t.id),act=t.topics.filter(n=>!dr[n]),tdone=act.filter(n=>tk[n]).length,drl=t.topics.filter(n=>dr[n]);
+    const tk=ticks(t.id),dr=drops(t.id),act=t.topics.filter(n=>!dr[n]),tdone=act.filter(n=>tk[n]).length,drl=t.topics.filter(n=>dr[n]),lp=t.topics.filter(n=>passes(tkey(t.kind,n)).length).length;
     const meta=nice(t.date)+(t.date!==t.orig?" (was "+short(t.orig)+")":"")+(t.one?" · one essay only":t.half&&!t.written?" · one essay planned":"")+(t.written||t.kind==="essay"?"":" · submit by "+short(t.win)+(t.win<t.date?" (already past)":""));
     const last=t.moves[t.moves.length-1];
     ul.append(el("li",{class:"test"+(t.done&&(t.back||t.skipped)?" isdone":""),style:"--kc:"+KC(t.kind)},el("span",{class:"bar"}),
       el("div",{style:"min-width:0"},el("div",{class:"nm"},t.name),el("div",{class:"meta"},meta),
-        t.topics.length&&!t.opt?el("div",{class:"tprog"},tdone+" of "+act.length+" topics ticked"+(t.flt?" · "+act.filter(n=>missedTopic(t,T,n)).length+" missed in sectionals":"")):null,
+        t.topics.length&&!t.opt?el("div",{class:"tprog"},t.done?tdone+" of "+act.length+" topics ticked":lp+" of "+t.topics.length+" topics learnt at least once"):null,
         drl.length?el("div",{class:"tprog"},"Dropped: "+drl.join(", ")+" ",canWrite?el("button",{class:"mini",onclick:()=>{plan.drop=Object.assign({},plan.drop,{[t.id]:{}});savePlan()}},"Restore"):null):null,
         last&&last.reason?el("div",{class:"meta"},(last.auto?"":"Reason: ")+last.reason):null,t.back?scoreRow(t):null),acts));
   });

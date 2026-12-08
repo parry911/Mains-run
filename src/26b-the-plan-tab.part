@@ -66,12 +66,14 @@ function renderPlan(T,today){
     el("ul",{class:"args"},PLAN_RULES.map(t=>el("li",{},t)))));
 }
 const PLAN_RULES=[
-  "Every piece of work to 31 Jan is one item on a day, or in the list. Anything can be moved: tap Move, or tell the Change box, the nightly coach, the Sunday review or any chat.",
+  "One-time jobs, reviews, mocks and January's prelims work are items on a day, or in the list. Anything can be moved: tap Move, or tell the Change box, the nightly coach, the Sunday review or any chat.",
   "Each day has a budget: 9.5 h on a normal day, 6.5 h around a paper (the paper's 3 h on top), 2 h on a Delhi day, 3 h on a travel day back, a morning (about 5.5 h) on 10 and 17 Jan, nothing on 30–31 Jan. A day never gets more than its budget.",
   "Work not done on its day goes back to the list. It is never piled onto tomorrow. Sundays, the review fits the list into the next week's free room, earliest deadline first, and says plainly what can't fit before its deadline.",
   "Two days under 70% done: the next day is revision only (new learning moves to the list).",
   "Weekly rest in January: 10 and 17 Jan are mornings only (CA and CSAT, then the afternoon off; on 10 Jan the run review at midday). 24 Jan: the mock, CA and CSAT, evening off. No rest day 20–29 Jan: 30 and 31 Jan are full break days instead.",
-  "Law Optional (Short Plus, 29 topics): one topic on its day. Start the Duet run in the morning (source chapter and answer matrix attached), then check its report and approve the Notion write in the Law hour. Days without a Law topic give that hour to the main work. The schedule needs about 5 topics a week, so it holds only if Duet's usage allows; Contracts topic 7 (4 Dec) measures that.",
-  "December stays as the Mains template: GS study, CA 1 h, Law 1 h, answer writing 30 min. Light Sunday still applies: 54 h Mon–Sat earns a half-day Sunday.",
+  "Law Optional (Short Plus): a counter on Today and the Law tab shows the topics left and the weekly pace to 31 Jan. One topic: start the Duet run in the morning (source chapter and answer matrix attached), then check its report and approve the Notion write in the Law hour.",
+  "From 5 Dec: learning goes by syllabus topic. The Next paper panel on Today lists the paper's topics; tap one after each pass (2–3 passes, with Gemini). CA notes May–August and Law are counters, a nudge and never pressure. Every logged block says what it was; Claude time doesn't count as study.",
+  "His guide for a normal day (not labels on blocks; he decides each block): about 1 h CA notes, 1 h newspaper, 1 h Law, 1.5 h answer writing, the rest learning. Light Sunday still applies: 54 h Mon–Sat earns a half-day Sunday.",
+  "Bed by 11 pm at the latest; up between 4 and 6 am. The trophy is a legend day: 5 h of distraction-free learning.",
   "Mains stops after 10 Jan. CSAT is 1.5 h every day 5–29 Jan; if January gets squeezed, cut from the end, never the maths."
 ];

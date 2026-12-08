@@ -26,6 +26,28 @@ function openBlockLog(d,seg){
   const preMin=timed?(isLive?Math.max(5,Math.round((nowM-seg.t)/5)*5):seg.e-seg.t):null;
   const hrsIn=durIn(prev&&prev.hours!=null?prev.hours:(preMin!=null?preMin/60:null),timed?seg.e-seg.t:null,16);
   const ns=el("input",{type:"checkbox",id:"lgNo",checked:!!(prev&&prev.nostudy)});
+  /* what kind of work (5 Dec): one tap tags the whole block; Split lets parts of it be different kinds */
+  const tg0=prev&&Array.isArray(prev.tags)?prev.tags:(seg&&seg.role==="news"?[{k:"news"}]:[]);
+  const tsel=new Map(tg0.map(g=>[g.k,Object.assign({},g)]));let split=tg0.length>1||tg0.some(g=>g.split);
+  const chipRow=el("div",{class:"chips"}),tagx=el("div",{class:"tagx"});
+  const topicSel=g=>{const s=el("select",{id:"lgTopic","aria-label":"Which topic"},el("option",{value:""},"Which topic? (optional)"));const nx=nextPaper(T,todayIST()),seen=new Set();
+    const grp=(lab,kind,ns2)=>{const o=el("optgroup",{label:lab});ns2.forEach(n=>{const k=tkey(kind,n);if(seen.has(k))return;seen.add(k);o.append(el("option",{value:k},n+" · "+(GS[kind]||{})[n]))});if(o.children.length)s.append(o)};
+    if(nx)grp("Next paper: "+nx.name.split(" · ")[0],nx.kind,nx.topics);["gs1","gs2","gs3","gs4"].forEach(kind=>grp(KL(kind),kind,Object.keys(GS[kind])));
+    s.value=g.topic||"";s.onchange=()=>{g.topic=s.value||undefined};return s};
+  const num=(g,lab,max)=>el("input",{type:"number",min:"0",max:String(max),step:"1",inputmode:"numeric",class:"mininp","aria-label":lab,value:g.n!=null?String(g.n):"",oninput:e=>{g.n=Math.max(0,Math.round(+e.target.value||0))}});
+  const drawTags=()=>{chipRow.textContent="";tagx.textContent="";
+    TAGS.forEach(([k,lab])=>chipRow.append(el("button",{type:"button",class:tsel.has(k)?"primary":"","aria-pressed":String(tsel.has(k)),onclick:()=>{if(tsel.has(k))tsel.delete(k);else{if(!split)tsel.clear();tsel.set(k,{k})}drawTags()}},lab)));
+    tsel.forEach((g,k)=>{const row=el("div",{class:"row",style:"gap:8px;margin-top:10px"},el("b",{style:"font-size:14px;min-width:7.5rem"},TAGN[k]));
+      if(split)row.append(el("input",{type:"number",min:"0",max:"720",step:"5",inputmode:"numeric",class:"mininp","aria-label":"Minutes of "+TAGN[k],value:g.m!=null?String(g.m):"",oninput:e=>{g.m=Math.max(0,Math.round(+e.target.value||0))}}),el("span",{class:"note"},"min"));
+      if(k==="learn"){const f=el("input",{type:"checkbox",id:"lgFocus",checked:!!g.focus,onchange:e=>{g.focus=e.target.checked}});row.append(topicSel(g),el("label",{class:"row",for:"lgFocus",style:"gap:8px"},f,el("span",{},"Distraction-free (phone in another room)")))}
+      if(k==="write")row.append(num(g,"Answers written",60),el("span",{class:"note"},"answers"));
+      if(k==="ca")row.append(num(g,"CA pages done",300),el("span",{class:"note"},"pages"));
+      if(k==="claude")row.append(el("span",{class:"note"},"not counted as study"));
+      tagx.append(row)})};
+  const splitBtn=el("button",{type:"button",class:"linkish"},split?"One kind for the whole block":"Split this block");
+  splitBtn.addEventListener("click",()=>{split=!split;if(!split&&tsel.size>1){const f=[...tsel.keys()][0];[...tsel.keys()].forEach(k=>{if(k!==f)tsel.delete(k)})}splitBtn.textContent=split?"One kind for the whole block":"Split this block";drawTags()});
+  drawTags();
+  const tagBox=el("div",{class:"field"},el("span",{class:"label"},"What was it?"),chipRow,tagx,el("div",{},splitBtn));
   const save=el("button",{class:"primary",disabled:hrsIn.empty()},"Save");
   hrsIn.on(()=>{save.disabled=hrsIn.empty()});
   save.addEventListener("click",()=>{
@@ -37,6 +59,9 @@ function openBlockLog(d,seg){
     if(other.value.trim())what.push(other.value.trim());
     const rec={name:seg?seg.name:"Other study",t:timed?seg.t:null,e:timed?seg.e:null,items:its,topics:tp,text:other.value.trim(),hours:h,what:what.join(" · "),at:Date.now()};
     if(ns.checked)rec.nostudy=true;
+    const mins=Math.round(h*60);
+    const tags=[...tsel.values()].map(g=>{const o={k:g.k,m:split?Math.max(0,+g.m||0):mins};if(split)o.split=true;if(g.k==="learn"){if(g.topic)o.topic=g.topic;if(g.focus)o.focus=true}if((g.k==="write"||g.k==="ca")&&g.n)o.n=+g.n;return o});
+    if(tags.length){rec.tags=tags;const tw=tags.map(g=>TAGN[g.k]+(g.k==="learn"&&g.topic?" "+g.topic.toUpperCase().replace("-"," topic "):"")).join(" + ");rec.what=rec.what?tw+" · "+rec.what:tw}
     const blocks=Object.assign({},l.blocks,{[id]:rec});
     const done=new Set(l.done||[]);(prev?prev.items||[]:[]).forEach(x=>{if(!its.includes(x)&&!Object.entries(blocks).some(([k,b])=>k!==id&&(b.items||[]).includes(x)))done.delete(x)});its.forEach(x=>done.add(x));
     if(tch){plan.topics=all;savePlan(true)}
@@ -47,8 +72,9 @@ function openBlockLog(d,seg){
   btns.append(el("button",{onclick:closeSheet},"Cancel"),save);
   openSheet([el("div",{},el("span",{class:"label"},timed?seg.name+" · "+hmS(seg.t)+"–"+hmS(seg.e):(seg?seg.name:"Other study")+" · "+nice(d)),el("h3",{},"What did you do?")),
 timed?el("div",{class:"row"},el("button",{class:"mini",onclick:()=>openSlotEdit(d,seg)},"Change this block's time or name")):null,
-    ul,el("div",{class:"field"},el("label",{class:"label",for:"lgOther"},"Something else"),other),
+    tagBox,
     el("div",{class:"field"},el("label",{class:"label",for:"lgHrs"},"Time studied"),hrsIn.box,timed?el("span",{class:"note"},"Block is "+dur(seg.e-seg.t)+(isLive&&!prev?" · filled with the time so far":"")):null),
+    rows.length?ul:null,el("div",{class:"field"},el("label",{class:"label",for:"lgOther"},"Something else"),other),
     el("label",{class:"row",for:"lgNo",style:"gap:10px"},ns,el("span",{},"Not study (calls, errands, admin). Left out of today's hours and the week.")),btns],"What did you do?");
   if(!hrsIn.empty())setTimeout(()=>save.focus(),40);
 }
@@ -58,9 +84,9 @@ function openPaperLog(d,seg,T,prev){
   const btns=el("div",{class:"btns"});
   if(prev||t.written)btns.append(el("button",{onclick:()=>{closeSheet();setField(t.id,{done:false,writtenOn:null},true);removeBlockLog(d,seg.id)}},"Not written"));
   if(t.kind==="essay"&&!t.written&&!t.half)btns.append(el("button",{onclick:()=>{const h=hrsIn.get()||0;closeSheet();setField(t.id,{done:true,one:true,writtenOn:d},true);
-    const blocks=Object.assign({},(logs[d]||{}).blocks,{[seg.id]:{name:seg.name,t:seg.t,e:seg.e,items:["w-"+t.id],hours:h,what:"Wrote one essay of "+t.name,at:Date.now()}});patchLog(d,{blocks})}},"One essay only"));
+    const blocks=Object.assign({},(logs[d]||{}).blocks,{[seg.id]:{name:seg.name,t:seg.t,e:seg.e,items:["w-"+t.id],hours:h,tags:[{k:"paper",m:Math.round(h*60)}],what:"Wrote one essay of "+t.name,at:Date.now()}});patchLog(d,{blocks})}},"One essay only"));
   btns.append(el("button",{onclick:closeSheet},"Cancel"),el("button",{class:"primary",onclick:()=>{const h=hrsIn.get()||0;closeSheet();setField(t.id,{done:true,one:t.half?true:null,writtenOn:d},true);
-    const blocks=Object.assign({},(logs[d]||{}).blocks,{[seg.id]:{name:seg.name,t:seg.t,e:seg.e,items:["w-"+t.id],hours:h,what:t.half?"Wrote one essay of "+t.name:"Wrote "+t.name,at:Date.now()}});patchLog(d,{blocks})}},"Written"));
+    const blocks=Object.assign({},(logs[d]||{}).blocks,{[seg.id]:{name:seg.name,t:seg.t,e:seg.e,items:["w-"+t.id],hours:h,tags:[{k:"paper",m:Math.round(h*60)}],what:t.half?"Wrote one essay of "+t.name:"Wrote "+t.name,at:Date.now()}});patchLog(d,{blocks})}},"Written"));
   openSheet([el("div",{},el("span",{class:"label"},seg.name+" · "+hmS(seg.t)+"–"+hmS(seg.e)),el("h3",{},"Did you write "+t.name+"?")),
     el("p",{class:"note",style:"margin:0"},""),
     el("div",{class:"field"},el("label",{class:"label",for:"lgHrs"},"Time"),hrsIn.box),btns],"Paper written");

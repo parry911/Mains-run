@@ -8,9 +8,12 @@ const RULE_FIELDS=[
  ["topicMin","num","Sectional test: time per topic, used to warn when prep won't fit (min)"],
  ["fltRevise","num","Full test: revising a topic you covered in a sectional (min)"],
  ["fltStudy","num","Full test: studying a topic you missed (min)"],
- ["rewardH","num","Study hours in a day that earn the trophy"],
- ["prizeH","num","Study hours in a day that win the prize (animated trophy, confetti)"],
- ["treatH","num","Study hours in a day that earn the treat"],
+ ["rewardH","num","Hours of distraction-free learning that make a legend day (the trophy)"],
+ ["prizeH","num","Hours of distraction-free learning that win the prize (animated trophy, confetti)"],
+ ["treatH","num","Hours of distraction-free learning that earn the treat"],
+ ["bedBy","time","Bed by"],
+ ["wakeFrom","time","Up from"],
+ ["wakeTo","time","Up by"],
  ["reward","text","The treat"]];
 let pvKind="normal",pvStart=300,pvShort=false,rulesDirty=false;
 function renderRules(){

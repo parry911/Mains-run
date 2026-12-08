@@ -2,7 +2,7 @@
 let SAMPLE;
 const BOOK0=`Wake and sleep
 - Breakfast with the newspaper is at 10:00, about 1 hour (30 min on heavy days). If I wake after 9:30, breakfast and newspaper come first.
-- Lights out is the time I give today; normally about 10 pm.
+- Lights out is the time I give today; normally about 10 pm, and never later than 11 pm. I wake between 4 and 6 am.
 - After a short night (under 6 h), add a 60–90 min sleep after lunch only if I ask for it.
 
 Gurbani
@@ -25,7 +25,7 @@ Essay days
 - Normal blocks; take about 2 h of them for essay research, then the essay.
 
 What goes in the blocks
-- The next test's open topics first, then CA notes (30 min a day), then Law Optional (45 min a day once it has started).
+- I decide what each study block is for. My guide for a normal day: about 1 h CA notes, 1 h newspaper, 1 h Law Optional, 1.5 h answer writing, the rest learning (topics for the next paper, 2–3 passes each).
 - Never schedule uploading copies or "log the day".
 
 How hard
@@ -53,14 +53,16 @@ function aiContext(d){
   if(tt){const all=testsOn(d,T);L.push((all.length>1?"Tests today ("+all.length+" papers, give each its own paper slot): ":"Test today: ")+all.map(x=>x.name+(x.kind==="essay"?(x.half?" (one essay, 90 min)":" (two essays, 3 h)"):" (3-hour paper)")+(x.delhi?", at the Delhi centre":"")).join("; "))}
   else L.push("No test or paper today: don't schedule one.");
   const nx=pend.filter(t=>t.date>d&&t.kind!=="essay")[0];
-  if(nx){const tk=ticks(nx.id),dr=drops(nx.id),open=nx.topics.filter(n=>!tk[n]&&!dr[n]);
-    L.push("Next GS test: "+nx.name+" on "+nice(nx.date)+" ("+diff(d,nx.date)+" days away). Open topics: "+(open.length?open.map(n=>n+" "+((GS[nx.kind]||{})[n]||"")).join("; "):"none"))}
+  if(nx)L.push("Next GS test: "+nx.name+" on "+nice(nx.date)+" ("+diff(d,nx.date)+" days away). Its syllabus topics, with the passes he has done on each: "+nx.topics.map(n=>n+" "+((GS[nx.kind]||{})[n]||"")+" ("+passes(tkey(nx.kind,n)).length+")").join("; "));
   const ne=pend.find(t=>t.kind==="essay"&&t.date>d);if(ne)L.push("Next essay: "+ne.name+" on "+nice(ne.date));
   const R=runOn(d);if(R.length)L.push("His plan items for this day (what to do, not block labels; ids for plan_moves): "+R.filter(x=>x.ws!=="rest").map(x=>"["+x.id+"] "+x.t+" ("+Math.round(+x.min||0)+" min"+(x.done?", done":"")+")").join("; ")+". Day budget "+Math.round(runBudget(d,T))+" min.");
   const pool=runPool(todayIST()).filter(x=>!x.wait).slice(0,8);if(pool.length)L.push("In the list (no day yet or missed): "+pool.map(x=>"["+x.id+"] "+x.t+" ("+Math.round(+x.min||0)+" min"+(x.by?", by "+x.by:"")+")").join("; "));
   if(TRAVEL[d])L.push(TRAVEL[d]);
   const cs=caStage();if(cs)L.push("CA notes in progress: "+cs[1]+", due "+short(cs[2]));
   if(d>=RULES.lawFrom){const nl=nextLaw();if(nl)L.push("Law Optional has started. Next: "+nl)}else L.push("Law Optional starts "+short(RULES.lawFrom)+"; leave it out today.");
+  {const cl=caLeft();if(cl!=null)L.push("CA notes May–August: "+cl+" pages left, to finish by "+short(CA_BY)+".")}
+  L.push("Bed by "+hm(RULES.bedBy)+" at the latest; he wakes between "+hm(RULES.wakeFrom)+" and "+hm(RULES.wakeTo)+".");
+  if(APPROACH)L.push("HIS CURRENT APPROACH (his own decisions; follow them):\n"+APPROACH.slice(0,2500));
   return L.join("\n");
 }
 const OUT_SPEC=`Reply with JSON only, no prose:
@@ -105,7 +107,9 @@ function askCard(d,T,l){
   const save=()=>{aiDraft[d]=a};
   const isT=d===todayIST();
   const wake=el("input",{type:"time",id:"aiWake",value:a.wake||toTime(l.start!=null?l.start:isT?Math.floor(nowMins()/5)*5:300),oninput:e=>{a.wake=e.target.value;save()}});
-  const lights=el("input",{type:"time",id:"aiLights",value:a.lights||"22:00",oninput:e=>{a.lights=e.target.value;save()}});
+  const lnote=el("span",{class:"note"});
+  const lnUpd=v=>{const m=fromTime(v);lnote.textContent=m!=null&&(m>RULES.bedBy||m<RULES.wakeFrom)?"Past your "+hm(RULES.bedBy).replace(":00","")+" line. Late nights cost the next day.":""};
+  const lights=el("input",{type:"time",id:"aiLights",value:a.lights||"22:00",oninput:e=>{a.lights=e.target.value;lnUpd(a.lights);save()}});lnUpd(lights.value);
   const chip=(txt,on,fn)=>el("button",{class:on?"primary":"",type:"button",onclick:fn},txt);
   const sug=suggestions(d);a.about=a.about.filter(x=>sug.includes(x));const aboutBox=el("div",{class:"chips"});
   const drawAbout=()=>{aboutBox.textContent="";sug.forEach(s=>aboutBox.append(chip(s,a.about.includes(s),()=>{a.about=a.about.includes(s)?a.about.filter(x=>x!==s):a.about.concat([s]);save();drawAbout()})))};drawAbout();
@@ -127,7 +131,7 @@ function askCard(d,T,l){
   }},"Plan my day");
   const q=(lab,...kids)=>el("div",{class:"field",style:"display:flex;flex-direction:column;gap:8px"},el("span",{class:"label"},lab),...kids);
   return el("section",{class:"work",style:"padding:14px;display:flex;flex-direction:column;gap:16px"},
-    el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px"},el("div",{style:"display:flex;flex-direction:column;gap:6px;min-width:0"},el("label",{class:"label",for:"aiWake"},isT?"Start":"Planned start"),wake),el("div",{style:"display:flex;flex-direction:column;gap:6px;min-width:0"},el("label",{class:"label",for:"aiLights"},"Lights out"),lights)),
+    el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px"},el("div",{style:"display:flex;flex-direction:column;gap:6px;min-width:0"},el("label",{class:"label",for:"aiWake"},isT?"Start":"Planned start"),wake),el("div",{style:"display:flex;flex-direction:column;gap:6px;min-width:0"},el("label",{class:"label",for:"aiLights"},"Lights out"),lights,lnote)),
     q("What's today about",aboutBox,more),
     q("How hard",pushBox),
     q("Anything fixed",fixed),
@@ -212,8 +216,10 @@ async function applyChange(d,req){
 function timetableView(d,p,T,l,isToday,mins){
   const ai=p.src==="ai"?p.ai:null,B=l.blocks||{},sec=el("section",{class:"plan"});
   const planned=p.segs.filter(s=>s.k==="block").reduce((s,x)=>s+x.e-x.t,0),done=dayHours(d)||0;
-  sec.append(el("div",{class:"section-h"},el("h3",{},"Timetable"),el("span",{class:"sumline"},"Planned ",el("b",{},dur(planned))," · done ",el("b",{},hrs(done)))));
-  if(!ai&&!p.start.set)sec.append(el("p",{class:"note",style:"margin:0 0 8px"},"Model day from "+hm(p.start.s)+"."));
+  /* a day nobody planned shows the model day from his day rules: say so, never call it "planned" */
+  const model=!ai&&p.src==="rules"&&!p.start.set;
+  sec.append(el("div",{class:"tthead"},el("h3",{},model?"Model day":"Timetable"),el("span",{class:"sumline"},model?"not planned · done ":"planned ",model?null:el("b",{},dur(planned)),model?null:" · done ",el("b",{},hrs(done)))));
+  if(model)sec.append(el("p",{class:"note",style:"margin:0 0 8px"},(d<todayIST()?"No plan was made for this day. ":"Today isn't planned yet. ")+"This is the model day from your day rules, starting "+hm(p.start.s)+(canWrite&&d>=todayIST()?". Plan my day makes today's plan.":".")));
   const wasP=p.segs.find(s=>s.was);
   if(ai&&ai.summary&&!wasP)sec.append(el("p",{class:"note",style:"margin:0 0 8px"},ai.summary));
   if(wasP)sec.append(el("p",{class:"note",style:"margin:0 0 8px"},"The paper slot is now study time ("+wasP.was.replace("was the paper slot: ","")+")."));
@@ -263,13 +269,14 @@ function blockRow(d,s,B,l,live,tap,src){
   const rec=B[s.id],lost=(l.lost||{})[s.id],light=(l.light||{})[s.id],stopped=l.stopAt!=null&&s.t>=l.stopAt;
   const hint=s.was?s.was:light?"light work":src==="ai"&&s.role==="study"?"":s.hint;
   const nm=el("span",{class:"nm"},el("b",{},s.name),hint?el("span",{class:"hint"}," · "+hint):null);
-  if(rec&&((rec.items||[]).length||Object.keys(rec.topics||{}).length||rec.text||rec.nostudy))nm.append(el("span",{class:"sum"},"✓ "+rec.what+(rec.nostudy?" · not study":"")));
+  if(rec&&((rec.items||[]).length||Object.keys(rec.topics||{}).length||rec.text||rec.nostudy||(rec.tags||[]).length))nm.append(el("span",{class:"sum"},"✓ "+rec.what+(rec.nostudy?" · not study":"")));
+  else if(rec&&s.role!=="paper")nm.append(el("span",{class:"tagsum"},"Logged · tap to say what it was"));
   else if(!rec&&(lost||stopped))nm.append(el("span",{class:"sum miss"},lost?"Lost":"Stopped"));
   let right=el("span");
   const paper=s.role==="paper",pm=s.e-s.t,rm=rec?Math.round((+rec.hours||0)*60):null,diffd=!!rec&&rm!==pm;
   if(canWrite&&lost)right=el("button",{class:"mini",onclick:()=>{const o=Object.assign({},l.lost);delete o[s.id];patchLog(d,{lost:Object.keys(o).length?o:null})}},"Undo");
   else if(!stopped||rec){
-    const setMin=m=>{if(m>0){const r=Object.assign({},rec||{},{name:s.name,t:s.t,e:s.e,hours:m/60,at:Date.now()});if(!r.what)r.what=s.name;patchLog(d,{blocks:Object.assign({},B,{[s.id]:r}),realH:null})}else if(rec)patchLog(d,Object.assign(blockRemoval(l,s.id),{realH:null}))};
+    const setMin=m=>{if(m>0){const r=Object.assign({},rec||{},{name:s.name,t:s.t,e:s.e,hours:m/60,at:Date.now()});if(!r.what)r.what=s.name;patchLog(d,{blocks:Object.assign({},B,{[s.id]:r}),realH:null})}else if(rec){/* 7 Dec fix: untick always removes the block, even if blockRemoval fails */let rm0={};try{rm0=blockRemoval(l,s.id)||{}}catch(err){console.warn(err)}const nb=Object.assign({},(logs[d]||{}).blocks||B);delete nb[s.id];patchLog(d,Object.assign({},rm0,{blocks:Object.keys(nb).length?nb:null,realH:null}))}};
     const hb=el("button",{class:"hrbtn"+(diffd?" got":""),type:"button",disabled:!canWrite,"aria-label":"Minutes studied in "+s.name,onclick:()=>{
       if(paper){openBlockLog(d,s);return}
       const li=hb.closest("li");if(li.querySelector(".minrow"))return;
@@ -278,7 +285,7 @@ function blockRow(d,s,B,l,live,tap,src){
       inp.addEventListener("keydown",e=>{if(e.key==="Enter")ok.click()});
       li.append(el("div",{class:"row minrow",style:"grid-column:1/-1;gap:8px;justify-content:flex-end;padding-top:6px"},el("button",{class:"mini",type:"button",onclick:()=>openBlockLog(d,s)},"Topics and time"),el("span",{class:"tm"},"Studied"),inp,el("span",{class:"tm"},"min"),ok));inp.focus();inp.select()}},diffd?dur(rm)+" of "+dur(pm):dur(pm));
     right=el("span",{class:"row",style:"gap:10px;flex-wrap:nowrap"},hb,
-      el("input",{type:"checkbox",id:"blk-"+s.id,checked:!!rec,disabled:!canWrite,"aria-label":"Done: "+s.name,onchange:e=>{if(paper){e.target.checked=!!rec;openBlockLog(d,s);return}setMin(e.target.checked?(rm||pm):0)}}))}
+      el("input",{type:"checkbox",id:"blk-"+s.id,checked:!!rec,disabled:!canWrite,"aria-label":"Done: "+s.name,onclick:e=>e.stopPropagation(),onchange:e=>{if(paper){e.target.checked=!!rec;openBlockLog(d,s);return}setMin(e.target.checked?(rm||pm):0)}}))}
   const li=el("li",{class:"bl"+(live?" live":"")+(paper?" paper":"")},el("span",{class:"tm"},hmS(s.t)),nm,right);
   return stopped&&!rec?li:tap(li,()=>openBlockLog(d,s),(paper?"Paper: ":"Log ")+s.name);
 }
@@ -311,13 +318,16 @@ function renderDay(T){
   const real=todayIST(),isToday=sel===real,mins=nowMins(),p=dayPlan(sel,T),l=logs[sel]||{};
   const ask=sel>=real&&canWrite&&(!p.ai||aiAsk[sel]);
   box.append(el("div",{class:"dayhead"},el("div",{},el("div",{class:"label"},isToday?"Today":sel<real?"Past day":"Coming up"),el("h2",{},nice(sel))),dayNav(real)));
+  if(!canWrite)box.append(el("p",{class:"viewonly"},el("b",{},"View only. "),"Plan my day and logging work from Perry's main account, the one that owns this page."));
   if(p.segs&&!ask){const cb=el("button",{class:"mini"},"Copy timetable");cb.onclick=()=>copyDay(sel,cb);box.append(el("div",{class:"row",style:"margin:0 0 12px"},cb))}
+  /* paper day: his carry-forward points from the last analysed copy, then any fixes he typed on the Tests tab */
+  if(testOn(sel,T)){const fixes=T.filter(t=>t.done&&t.fix).sort((a,b)=>a.date<b.date?1:-1).slice(0,4),cy=LESSONS&&LESSONS.carry&&Array.isArray(LESSONS.carry.points)?LESSONS.carry:null;
+    if(fixes.length||cy)box.append(el("aside",{class:"fixes"},el("div",{class:"label"},"Before you write"+(cy&&cy.test?" · from your "+cy.test+" copy":"")),el("ul",{},(cy?cy.points:[]).map(x=>el("li",{},String(x))),fixes.map(t=>el("li",{},t.fix)))))}
   if(isToday)box.append(thoughtCard(sel,p,T));
-  if(testOn(sel,T)){const fixes=T.filter(t=>t.done&&t.fix).sort((a,b)=>a.date<b.date?1:-1).slice(0,4);
-    if(fixes.length)box.append(el("aside",{class:"fixes"},el("div",{class:"label"},"Fixes for today's paper"),el("ul",{},fixes.map(t=>el("li",{},t.fix)))))}
   if(ask)box.append(askCard(sel,T,l));
   else box.append(p.segs?timetableView(sel,p,T,l,isToday,mins):untimedSection(sel,p,T,l));
   box.append(todoSection(sel,p,T,l,isToday,mins));
+  if(sel>=real){box.append(nextPaperSection(T,real),aheadSection(T,real));if(isToday)box.append(parkSection())}
 }
 
 function itemLabel(i,T){

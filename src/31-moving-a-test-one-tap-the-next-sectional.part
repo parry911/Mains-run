@@ -48,6 +48,18 @@ function updateMove(){
   const T2=tests(Object.assign(JSON.parse(JSON.stringify(plan.tests||{})),Object.fromEntries(list.map(c=>[c.id,Object.assign({},(plan.tests||{})[c.id]||{},{date:c.to,pv:true})]))));
   const g1=gs1Run(T,todayIST()),g2=gs1Run(T2,todayIST());
   if(g1&&g2&&t.kind!=="essay")A(g2.tier==="ok"?"":"bad",[el("b",{},g2.n+(g2.n===1?" day":" days")+" for GS1 study "),g2.n!==g1.n?"(was "+g1.n+"). ":"",g2.tier==="ok"?"":"That's under the "+GS1_PLAN+" you planned, so there won't be much time for GS1."]);
+  /* what the move does to the rest of the plan, January included (the page runs to 31 Jan; mains stops after 10 Jan) */
+  if(nd!==t.date){
+    const mEnd=X=>X.filter(x=>!x.skipped&&!x.opt).reduce((m,x)=>x.date>m?x.date:m,"");
+    const e1=mEnd(T),e2=mEnd(T2);
+    if(e2!==e1)A(e2>"2027-01-10"?"bad":"",[el("b",{},"Mains now ends "+nice(e2)+" "),"(was "+short(e1)+")"+(e2>"2027-01-10"?". That runs past 10 Jan, into January's prelims time.":".")]);
+    const jan=list.filter(c=>c.to>="2027-01-05"&&c.to!==c.from);
+    jan.forEach(c=>{const ld=runLoad(c.to),ws=[...new Set(runOn(c.to).filter(r=>r.ws!=="rest").map(r=>WS[r.ws]||r.ws))];
+      A(ld?"bad":"",[el("b",{},nice(c.to)+": "),ld?hrs(ld/60)+" of January's plan is on that day ("+ws.join(", ")+"). It would need to move.":"nothing from January's plan is on that day."])});
+    const freed=list.filter(c=>c.from>="2027-01-05"&&c.to<"2027-01-05");
+    if(!jan.length&&e2===e1)A("",[el("b",{},"January: "),"no change. The plan from 5 Jan stays as it is."]);
+    else if(freed.length&&!jan.length)A("",[el("b",{},"January: "),"frees "+freed.length+(freed.length===1?" day":" days")+" for prelims work."]);
+  }
   mvGo.disabled=nd===t.date;
   mvGo.textContent=nd===t.date?"Move":"Move to "+short(nd)+(list.length>1?" + "+(list.length-1)+" more":"");
   mvGo.dataset.sig=JSON.stringify(list);

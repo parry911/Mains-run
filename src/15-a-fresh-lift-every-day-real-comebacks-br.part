@@ -70,12 +70,18 @@ const L_HS=[
  {t:"s",h:"Brilliant at one thing, failed the rest.",body:"Srinivasa Ramanujan lost his college scholarship because he neglected every subject except mathematics. Years later a letter to G H Hardy took him to Cambridge.",take:"Use your strength, but don't let it carry the rest: S&T can't cover for environment.",who:"Srinivasa Ramanujan"}];
 const LIFT=(()=>{const L=[L_ST,L_HS,L_SC,L_GB],o=[],n=Math.max(...L.map(x=>x.length));for(let i=0;i<n;i++)L.forEach(x=>{if(x[i])o.push(x[i])});return o})();
 const LIFT0="2026-11-23";
+/* 5 Dec: the line above the story is one point from his own test analysis (rotating daily), the line below is about distraction-free learning */
+const FOCUS0=["Phone in another room for every learning block. Only distraction-free hours earn the trophy.","A legend's hour is a quiet one: one topic, no phone, recall at the end.","Attention left on the phone stays off the page. Put it in the other room before the block starts."];
+function lessonFor(d){const L=LESSONS&&Array.isArray(LESSONS.items)?LESSONS.items.filter(x=>x&&x.t):[];if(!L.length)return null;const i=((diff(LIFT0,d)%L.length)+L.length)%L.length;return L[i]}
+function focusLine(d){const L=LINES&&Array.isArray(LINES.focus)&&LINES.focus.length?LINES.focus:FOCUS0;const i=((diff(LIFT0,d)%L.length)+L.length)%L.length;return String(L[i])}
 function thoughtCard(d,p,T){
-  const pt=patternFor(d),n=LIFT.length,k=((diff(LIFT0,d)%n)+n)%n,c=LIFT[k];
-  const box=el("aside",{class:"thought","aria-label":"Thought for the day"},el("p",{class:"pat"},pt.pat));
+  /* Gurbani is the band's anchor now, so this card rotates the stories and the science */
+  const pool=LIFT.filter(x=>x.t!=="g"),n=pool.length,k=((diff(LIFT0,d)%n)+n)%n,c=pool[k],ls=lessonFor(d);
+  const box=el("aside",{class:"thought","aria-label":"Thought for the day"});
+  if(ls)box.append(el("p",{class:"pat"},el("b",{},"From your tests: "),String(ls.t),ls.src?el("span",{class:"src2"}," · "+ls.src):null));
   if(c.t==="g")box.append(el("p",{class:"gm",lang:"pa"},c.gm),el("p",{class:"tr"},c.tr),el("p",{class:"mn"},c.mn),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.src));
   else box.append(el("p",{class:"tr"},el("b",{},c.h)),el("p",{class:"mn"},c.body),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.who,c.url?[" · ",el("a",{href:c.url,target:"_blank",rel:"noopener"},"source")]:null));
-  box.append(el("p",{class:"do"},el("b",{},"Today: "),pt.do));
+  box.append(el("p",{class:"do"},el("b",{},"Learning: "),focusLine(d)));
   return box;
 }
 
@@ -86,7 +92,7 @@ function renderNow(){
   const put=(tag,txt,pct)=>{box.append(el("span",{class:"htag"},tag),el("span",{class:"htxt"},txt));if(pct!=null)box.append(el("span",{class:"hbar2"},el("i",{style:"width:"+Math.round(pct*100)+"%"})))};
   if(!p.segs){put("Today",shortKind(p,d));return}
   if(l.stopAt!=null&&mins>=l.stopAt){put("Stopped","Rest. The work has moved forward.");return}
-  if(!p.start.set&&mins>=p.start.s-30&&mins<1260){put("Not started","Tap Plan my day below.");return}
+  if(!p.start.set&&mins>=p.start.s-30&&mins<1260){put("Not started",canWrite?"Tap Plan my day below.":"Today isn't planned yet.");return}
   if(mins<p.start.s){put("Early","Your day starts at "+hm(p.start.s)+".");return}
   const all=p.segs.concat([{k:"break",t:p.lights,e:null,label:"Lights out"}]);
   const i=all.findIndex(s=>mins>=s.t&&mins<(s.e??s.t+30));

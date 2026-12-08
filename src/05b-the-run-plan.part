@@ -2,7 +2,7 @@
    Each row is one piece of work on a day, or in the list (d:""). The page keeps them in plan/run, where the
    page, the coaches and any chat can tick, move, add or drop them. min = planned minutes; by = deadline;
    learn = new learning (moves to the list on a revision-only day); fixed/cal = a fixed point with a calendar event. */
-const RUN_V=1;
+const RUN_V=2;
 const RUN0=[{"d":"2026-12-02","ws":"gs","min":240,"t":"Revise for GS2 part 2 (topics 10, 12–20), before the paper","by":"2026-12-03","id":"261202-gs"},
 {"d":"2026-12-02","ws":"gs","min":90,"t":"GS4 topics 4–5, after the paper","learn":true,"by":"2026-12-03","id":"261202-gs2"},
 {"d":"2026-12-02","ws":"ca","min":30,"t":"CA notes: May (50 pages left), about 8 pages","learn":true,"id":"261202-ca"},
@@ -176,6 +176,7 @@ const RUN0=[{"d":"2026-12-02","ws":"gs","min":240,"t":"Revise for GS2 part 2 (to
 {"d":"2027-01-10","ws":"review","min":60,"t":"Review of the whole run with Claude, then plan the rest of January","fixed":true,"cal":true,"id":"270110-review"},
 {"d":"2027-01-30","ws":"rest","t":"Full break day, no study","fixed":true,"cal":true,"id":"270130-rest"},
 {"d":"2027-01-31","ws":"rest","t":"Full break day, no study","fixed":true,"cal":true,"id":"270131-rest"},
+{"d":"2027-01-31","ws":"review","min":60,"t":"Final review of the run with Claude, from the weekly scorecards; decide what carries into Feb–May","fixed":true,"cal":true,"id":"270131-review"},
 {"d":"2026-12-04","ws":"job","min":45,"t":"Book Delhi travel and stays (13, 20, 27 Dec, 3 Jan)","by":"2026-12-06","id":"261204-job"},
 {"d":"2026-12-05","ws":"job","min":15,"t":"Confirm the GS3 Delhi date (26 or 27 Dec); move it on the Tests tab if it's the 26th","by":"2026-12-06","id":"261205-job"},
 {"d":"2026-12-05","ws":"job","min":10,"t":"Ask Mum for the first 7 Torts topics","by":"2026-12-06","id":"261205-job2"},
@@ -190,6 +191,7 @@ const RUN0=[{"d":"2026-12-02","ws":"gs","min":240,"t":"Revise for GS2 part 2 (to
 {"d":"2027-01-13","ws":"job","min":90,"t":"Prelims form: ID details, photo and signature, fee; save the submitted form as PDF (13–15 Jan)","by":"2027-01-15","cal":true,"id":"270113-job"},
 {"d":"2027-01-15","ws":"job","min":20,"t":"Buy the ForumIAS prelims test series","by":"2027-01-15","id":"270115-job"},
 {"d":"2027-01-15","ws":"job","min":10,"t":"Check on brother's Sep–Oct notes (late? swap Sep–Oct with Nov–Dec)","by":"2027-01-15","id":"270115-job2"},
+{"d":"2027-01-15","ws":"job","min":30,"t":"Build your mock-score skill with Claude (like /test-lessons): it tracks prelims mock scores and mistakes","by":"2027-01-17","cal":true,"id":"270115-job3"},
 {"d":"2027-01-19","ws":"job","min":15,"t":"Blank maps or atlas ready","by":"2027-01-19","id":"270119-job"},
 {"d":"2027-01-29","ws":"job","min":60,"t":"Make the run page for Feb–May","by":"2027-01-29","id":"270129-job"},
 {"d":"2027-01-09","ws":"pyq","min":30,"t":"PRELIMS POINTERS: review the environment test page (30 min)","by":"2027-01-10","id":"270109-pyq"},

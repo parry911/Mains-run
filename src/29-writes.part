@@ -32,7 +32,7 @@ function savePlan(noRender){
 }
 /* plan/schedule: every test with its real date (base calendar + his moves), so the coaches never have to guess a date */
 let mirTimer=0,mirLast="";
-function mirrorSoon(){clearTimeout(mirTimer);mirTimer=setTimeout(mirror,2500)}
+function mirrorSoon(){clearTimeout(mirTimer);mirTimer=setTimeout(()=>{mirror();writeScorecards()},2500)}
 /* the plan in one glance for the coaches: each day's kind, budget and load, and the list (missed or unplaced work) */
 function runMirror(T){const td=todayIST(),days={};
   for(let d=RUN_FROM;d<=END;d=add(d,1)){const R=runOn(d);days[d]={kind:dayKind(d,T),budget:runBudget(d,T),planned:runLoad(d),done:R.filter(x=>x.done).reduce((s,x)=>s+(+x.min||0),0)}}

@@ -1,17 +1,18 @@
 /* ---------- the reward for a big day ---------- */
-const bigDay=d=>(dayHours(d)||0)>=RULES.rewardH;
+/* from 5 Dec the trophy counts distraction-free learning (his Learning tags marked phone away), not hours of any kind */
+const bigDay=d=>focusH(d)>=RULES.rewardH;
 const bigDays=()=>DAYS.filter(bigDay).length;
 function showReward(d,tier,pv){
-  /* tier 0: 10 h, plain trophy. 1: 11 h, the prize (animated trophy + confetti). 2: 12 h, prize + the treat. */
-  const H=[RULES.rewardH,RULES.prizeH,RULES.treatH][tier],h=pv?H:dayHours(d)||0;
-  const k=DAYS.filter(x=>(dayHours(x)||0)>=H).length;
+  /* tier 0: the trophy. 1: the prize (animated trophy + confetti). 2: prize + the treat. */
+  const H=[RULES.rewardH,RULES.prizeH,RULES.treatH][tier],h=pv?H:focusH(d);
+  const k=DAYS.filter(x=>focusH(x)>=H).length;
   const nextH=tier<2?[RULES.prizeH,RULES.treatH][tier]:null;
   const cup=el("div",{class:"cup"+(tier?" prize":""),"aria-hidden":"true"},tier?el("span",{class:"rays"}):null,el("span",{class:"tro"},"🏆"));
   openSheet([cup,
-    el("span",{class:"label"},pv?"Preview · nothing is logged":nice(d)+" · "+hrs(h)+" logged"),
-    el("h3",{},tier===2?hrs(H)+" day. Treat earned.":tier===1?hrs(H)+" day. Prize won.":hrs(H)+" day. Done."),
+    el("span",{class:"label"},pv?"Preview · nothing is logged":nice(d)+" · "+hrs(h)+" of distraction-free learning"),
+    el("h3",{},tier===2?hrs(H)+" of deep work. Treat earned.":tier===1?hrs(H)+" of deep work. Prize won.":hrs(H)+" of deep work. Legend day."),
     tier===2?el("p",{class:"what"},RULES.reward):el("p",{class:"what"},hrs(Math.max(0,nextH-h))+" more today "+(tier===0?"wins the prize.":"earns tonight's treat.")),
-    pv?null:el("p",{class:"note",style:"margin:0"},k===1?"Your first "+H+"-hour day of the run.":"That's "+k+" days of "+H+" hours since 9 Nov."),
+    pv?null:el("p",{class:"note",style:"margin:0"},k===1?"Your first legend day of the run. Rank 1 is built from days like this.":"That's "+k+" legend days. Rank 1 is built from days like this."),
     el("div",{class:"btns"},el("button",{class:"primary",onclick:closeSheet},"Claim it"))],"Reward");
   SHB.classList.add("reward");
   if(tier)confetti();

@@ -21,19 +21,80 @@ function ringSvg(frac,color){
   s.append(mk("var(--rule)"),mk(color,true));return s;
 }
 function avgHours(from,to){let s=0,n=0;for(let d=from;d<=to;d=add(d,1)){s+=dayHours(d)||0;n++}return n?s/n:null}
-const TARGET_H=10;
+/* ---------- the band: Amrit Vela. The day's Gurbani line, the next paper, the ridge of his run, and three splits ---------- */
+const NS_SVG="http://www.w3.org/2000/svg";
+function gurbaniFor(d){const n=L_GB.length,k=((diff(LIFT0,d)%n)+n)%n;return L_GB[k]}
+function pushLine(today){
+  const h=dayHours(today)||0,fh=focusH(today),m=nowMins();
+  if(bigDay(today))return "Trophy day: "+hrs(fh)+" of distraction-free learning. This is how rank 1 days are built.";
+  if(!h)return m<720?"The first block decides the day. Start it.":"One block, starting now, turns this day around.";
+  if(fh>0)return hrs(Math.max(0,RULES.rewardH-fh))+" more of distraction-free learning makes today a trophy day.";
+  return "Next block: phone in another room. That's the hour that counts.";
+}
 function renderBand(T,today){
   const band=$("band");band.textContent="";
-  const pend=T.filter(t=>!t.done&&!t.opt&&t.date>=today),n=pend[0];
-  const head=el("div",{},el("div",{class:"k"},nice(today)),el("h1",{},n?(n.name.split(" · ")[0]+" "+(()=>{const dd=diff(today,n.date);return dd===0?"today":dd===1?"tomorrow":"in "+dd+" days"})()):"All tests written"));
-  band.append(el("div",{class:"bd"},head,el("span",{class:"pre"},Math.max(0,diff(today,"2027-05-23"))+" days to prelims")));
+  const pend=T.filter(t=>!t.done&&!t.opt&&t.date>=today),n=pend[0],gb=gurbaniFor(today),dn=Math.max(1,Math.min(DAYS.length,diff(START,today)+1));
+  const dawn=el("div",{class:"dawn"},
+    el("div",{class:"anchor"},el("span",{class:"ik",lang:"pa","aria-label":"Ik Onkar"},"ੴ"),el("div",{class:"gl"},el("p",{class:"gm",lang:"pa"},gb.gm),el("p",{class:"tr"},gb.mn+" · "+gb.src))),
+    el("div",{class:"bd"},
+      el("div",{style:"min-width:0"},el("div",{class:"k"},nice(today)+" · day "+dn+" of "+DAYS.length+" of the run"),
+        el("h1",{},n?(n.name.split(" · ")[0]+" "+(()=>{const dd=diff(today,n.date);return dd===0?"today":dd===1?"tomorrow":"in "+dd+" days"})()):"All tests written"),
+        el("p",{class:"push"},pushLine(today))),
+      el("div",{class:"goal"},el("b",{},Math.max(0,diff(today,"2027-05-23"))),el("span",{},"days to prelims · AIR 1, 2027"))));
+  const fig=el("div",{class:"ridge",role:"img","aria-label":"Your run as a ridge: the hours you logged each day since 9 Nov, the planned days to 31 Jan, your papers as flags, and the AIR 1 peak beyond"});
+  const svg=document.createElementNS(NS_SVG,"svg");fig.append(svg);dawn.append(fig);
   const tp=today>=START&&today<=END?dayPlan(today,T):null;
   const planned=tp&&tp.segs?tp.segs.filter(x=>x.k==="block"&&(STUDY_ROLES[x.role]||x.role==="paper"||x.role==="news")).reduce((s,x)=>s+x.e-x.t,0)/60:0;
-  const done=dayHours(today)||0;
-  const y=add(today,-1),all=y>=START?avgHours(START,y):null,wk=y>=START?avgHours(add(y,-6)<START?START:add(y,-6),y):null;
-  const r1=el("div",{class:"ring"},ringSvg(planned?done/planned:0,"var(--ok)"),el("div",{},el("b",{},hrs(done)),el("span",{},planned?"of "+dur(planned*60)+" today":"logged today")));
-  const trend=all!=null&&wk!=null?(wk>=all?"up":"down"):"";
-  const r2=el("div",{class:"ring"},ringSvg(all!=null?all/TARGET_H:0,"var(--accent)"),el("div",{},el("b",{},all!=null?(Math.round(all*10)/10)+" h":"–"),
-    el("span",{},"average a day, aim "+TARGET_H+" h"),wk!=null?el("span",{class:trend},"last 7 days "+(Math.round(wk*10)/10)+" h"):null));
-  band.append(el("div",{class:"rings"},r1,r2),el("div",{class:"hnow",id:"nowline"}));
+  const ownPlan=!!(tp&&tp.segs&&(tp.src!=="rules"||tp.start.set));
+  const done=dayHours(today)||0,fh=focusH(today),legends=bigDays();
+  const sp=(cls,big,lab,frac)=>el("div",{class:"split"+(cls?" "+cls:"")},el("b",{},big),el("span",{},lab),frac!=null?el("div",{class:"sbar"},el("i",{style:"width:"+Math.round(Math.max(0,Math.min(1,frac))*100)+"%"})):null);
+  const ground=el("div",{class:"ground"},
+    el("div",{class:"splits"},
+      sp("",hrs(done),planned&&ownPlan?"logged · "+dur(planned*60)+" planned":"logged today"+(tp&&tp.segs&&!ownPlan?" · not planned yet":""),planned&&ownPlan?done/planned:null),
+      sp("gold",hrs(fh),"distraction-free · aim "+RULES.rewardH+" h",fh/RULES.rewardH),
+      sp("",String(legends),legends===1?"legend day so far":"legend days so far",null)),
+    el("div",{class:"hnow",id:"nowline"}),el("div",{class:"bedline",id:"bedline"}));
+  band.append(dawn,ground);
+  if(courseRO)courseRO.disconnect();
+  courseRO=new ResizeObserver(()=>{try{drawRidge(svg,T,today)}catch(e){}});courseRO.observe(fig);
+  paintBed();
+}
+/* the ridge: near ridge = hours logged (9 Nov to today), hazier ridge = the planned days to 31 Jan, gold flags = papers, far peak = AIR 1 with the sun behind it */
+function drawRidge(svg,T,today){
+  const W=svg.clientWidth||svg.parentNode.clientWidth,H=svg.clientHeight||svg.parentNode.clientHeight;if(!W||!H)return;
+  const N=DAYS.length,runW=W*.82,cw=runW/N,top=26,base=H,maxH=12,y=h=>base-Math.max(0,Math.min(maxH,h))/maxH*(base-top)*.86-3;
+  const ti=Math.max(-1,Math.min(N-1,diff(START,today)));
+  const pts=(a,b,f)=>{const o=[];for(let i=a;i<=b;i++)o.push([(i+.5)*cw,y(f(DAYS[i]))]);return o};
+  const smooth=(P,x0,x1)=>{if(!P.length)return "";let s="M"+x0.toFixed(1)+" "+base+" L"+x0.toFixed(1)+" "+P[0][1].toFixed(1);
+    for(let i=0;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;s+=" Q"+P[i][0].toFixed(1)+" "+P[i][1].toFixed(1)+" "+mx.toFixed(1)+" "+my.toFixed(1)}
+    const L=P[P.length-1];return s+" L"+L[0].toFixed(1)+" "+L[1].toFixed(1)+" L"+x1.toFixed(1)+" "+L[1].toFixed(1)+" L"+x1.toFixed(1)+" "+base+" Z"};
+  /* the planned days are a hazier, softened ridge (three-day average) so the hours he actually logged stand in front */
+  const plannedH=d=>{if(d<=today)return dayHours(d)||0;let s=0,n=0;for(let k=-1;k<=1;k++){const e=add(d,k);if(e<=today||e>END)continue;s+=runBudget(e,T)/60;n++}return n?s/n*.92:0};
+  const past=ti>=0?pts(0,ti,d=>dayHours(d)||0):[],ahead=ti<N-1?pts(Math.max(0,ti),N-1,plannedH):[];
+  const px=Math.max(0,(ti+1)*cw);
+  const peakX=runW+(W-runW)*.52,peakY=top+4,sunR=Math.max(18,Math.min(46,H*.2));
+  let s='<defs><radialGradient id="sunG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".55" stop-color="#F2C14E"/><stop offset="1" stop-color="#D4901C" stop-opacity="0"/></radialGradient></defs>';
+  s+='<circle cx="'+peakX.toFixed(1)+'" cy="'+(peakY+sunR*1.15).toFixed(1)+'" r="'+(sunR*2.1).toFixed(1)+'" fill="url(#sunG)" opacity=".85"/>';
+  s+='<path d="M'+(runW*.9).toFixed(1)+' '+base+' L'+(peakX-sunR*.6).toFixed(1)+' '+(peakY+sunR*.9).toFixed(1)+' L'+peakX.toFixed(1)+' '+peakY+' L'+(peakX+sunR*.7).toFixed(1)+' '+(peakY+sunR*1.1).toFixed(1)+' L'+(W+4)+' '+(base-H*.28).toFixed(1)+' L'+(W+4)+' '+base+' Z" fill="#2B2113"/>';
+  s+='<path d="M'+(peakX-sunR*.6).toFixed(1)+' '+(peakY+sunR*.9).toFixed(1)+' L'+peakX.toFixed(1)+' '+peakY+' L'+(peakX+sunR*.18).toFixed(1)+' '+(peakY+sunR*.5).toFixed(1)+' Z" fill="#F2C14E" opacity=".6"/>';
+  s+='<text x="'+peakX.toFixed(1)+'" y="'+(peakY-9)+'" text-anchor="middle" fill="#FFF4E0" style="font-size:13px">AIR 1</text>';
+  if(ahead.length)s+='<path d="'+smooth(ahead,Math.max(0,ti)*cw,runW)+'" fill="#17120A" opacity=".9"/>';
+  if(past.length)s+='<path d="'+smooth(past,0,px)+'" fill="#000"/>';
+  /* papers: gold flags standing on the ridge */
+  const seen=new Set();
+  T.filter(t=>!t.skipped&&!t.opt&&t.date>=START&&t.date<=END).forEach(t=>{if(seen.has(t.date))return;seen.add(t.date);const i=diff(START,t.date),x=(i+.5)*cw,h=plannedH(t.date),yy=y(h);
+    const c=t.done?"#FFF4E0":"#F2C14E";s+='<line x1="'+x.toFixed(1)+'" y1="'+yy.toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+(yy-15).toFixed(1)+'" stroke="'+c+'" stroke-width="1.4"/><path d="M'+x.toFixed(1)+' '+(yy-15).toFixed(1)+' l7 3 l-7 3 Z" fill="'+c+'"/>'});
+  /* the finish of this run, 31 Jan */
+  const fx=runW-cw*.5,fy=y(0);s+='<line x1="'+fx.toFixed(1)+'" y1="'+fy.toFixed(1)+'" x2="'+fx.toFixed(1)+'" y2="'+(fy-22).toFixed(1)+'" stroke="#FFF4E0" stroke-width="1.4"/><path d="M'+fx.toFixed(1)+' '+(fy-22).toFixed(1)+' h8 v6 h-8 Z" fill="#FFF4E0"/><path d="M'+fx.toFixed(1)+' '+(fy-22).toFixed(1)+' h4 v3 h-4 Z M'+(fx+4).toFixed(1)+' '+(fy-19).toFixed(1)+' h4 v3 h-4 Z" fill="#000"/>';
+  /* today: a gold light on the ridge */
+  if(ti>=0&&today<=END){const tx=(ti+.5)*cw,ty=y(dayHours(today)||0);s+='<circle cx="'+tx.toFixed(1)+'" cy="'+ty.toFixed(1)+'" r="9" fill="#F2C14E" opacity=".25"/><circle cx="'+tx.toFixed(1)+'" cy="'+ty.toFixed(1)+'" r="4" fill="#F2C14E" stroke="#000" stroke-width="1.5"/>'}
+  /* months along the foot */
+  const tX=(ti+.5)*cw;
+  DAYS.forEach((d,i)=>{if(d.slice(8)==="01"||i===0){const x=i*cw;if(tX>=x-4&&tX<=x+30)return;s+='<text x="'+(x+3).toFixed(1)+'" y="'+(base-6)+'" fill="#FFF4E0" opacity=".55" style="font-size:11px">'+MO[+d.slice(5,7)-1]+'</text>'}});
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.innerHTML=s;
+}
+function paintBed(){const b=$("bedline");if(!b)return;const m=nowMins(),late=m>=RULES.bedBy||m<RULES.wakeFrom;
+  const bt=hm(RULES.bedBy).replace(":00",""),w1=hm(RULES.wakeFrom).replace(":00","").replace(" am",""),w2=hm(RULES.wakeTo).replace(":00","");
+  b.className="bedline"+(late?" late":"");
+  b.textContent=late?"It's past "+bt+". Sleep now; the day starts between "+w1+" and "+w2+".":"Bed by "+bt+" · up between "+w1+" and "+w2+". Amrit Vela is where rank 1 days start.";
 }

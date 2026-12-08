@@ -1,6 +1,6 @@
 /* ---------- context from the page's own data ---------- */
 /* the same count as the page: his real-hours figure if set, otherwise every logged block (newspaper included) except "not study" */
-function studyHours(lg){if(!lg)return 0;if(lg.realH!=null)return +lg.realH;const b=Object.values(lg.blocks||{});if(b.length)return b.reduce((s,x)=>x.nostudy?s:s+(+x.hours||0),0);return lg.hours!=null?+lg.hours:0}
+function studyHours(lg){if(!lg)return 0;if(lg.realH!=null)return +lg.realH;const b=Object.values(lg.blocks||{});if(b.length)return b.reduce((s,x)=>{if(x.nostudy)return s;const h=+x.hours||0,c=(x.tags||[]).reduce((a,g)=>a+(g.k==="claude"?(+g.m||0):0),0)/60;return s+Math.max(0,h-Math.min(h,c))},0);return lg.hours!=null?+lg.hours:0}
 function effDate(st,id){const o=(st.tests||{})[id];const after=o&&(o.moves||[]).some(m=>m.at>=REPLAN);
   if(o&&o.done)return null;if(o&&o.skipped&&after)return null;return after?o.date:BASE[id]}
 let RET=null;
@@ -12,7 +12,7 @@ async function context(){
     const snaps=await Promise.all(ids.map(x=>DB.doc("logs/"+x).get().catch(()=>null)).concat([DB.doc("plan/state").get().catch(()=>null),DB.doc("food/"+d).get().catch(()=>null),DB.doc("coach/memory").get().catch(()=>null),DB.doc("study/"+d).get().catch(()=>null),DB.doc("journal/"+d).get().catch(()=>null),DB.doc("habits/retention").get().catch(()=>null)]));
     const lg=snaps[0]&&snaps[0].exists?snaps[0].data():null;
     if(lg){lines.push("Woke at "+hm(lg.start)+(lg.asleep!=null?"; fell asleep the night before at "+hm(lg.asleep):"")+". Study logged so far today: "+studyHours(lg).toFixed(1)+" h.");
-      const bl=Object.values(lg.blocks||{}).map(b=>(b.name||"Block")+(b.what&&b.what!==b.name?" ("+b.what+")":"")+": "+(+b.hours||0).toFixed(1)+" h").join("; ");if(bl)lines.push("Today's logged blocks: "+bl+".");
+      const bl=Object.values(lg.blocks||{}).map(b=>(b.name||"Block")+(b.what&&b.what!==b.name?" ("+b.what+")":"")+": "+(+b.hours||0).toFixed(1)+" h"+((b.tags||[]).length?" ["+b.tags.map(g=>g.k+(g.m?" "+g.m+" min":"")+(g.focus?", distraction-free":"")+(g.topic?", topic "+g.topic:"")).join("; ")+"]":"")).join("; ");if(bl)lines.push("Today's logged blocks (tags in brackets; claude = Claude/system time, not study): "+bl+".");
       if(lg.note)lines.push("His note today: "+lg.note);}
     else lines.push("Nothing logged yet today.");
     const wk=[];for(let i=1;i<7;i++){const s=snaps[i];if(s&&s.exists){const x=s.data();wk.push(ids[i]+": "+studyHours(x).toFixed(1)+" h"+(x.start!=null?", woke "+hm(x.start):"")+(x.asleep!=null?", fell asleep "+hm(x.asleep):"")+(x.note?", note: "+String(x.note).slice(0,160):""))}}
@@ -31,6 +31,7 @@ async function context(){
     const mem=snaps[9]&&snaps[9].exists?snaps[9].data():null;if(mem){if((mem.stories||[]).length)lines.push("Stories already told him in earlier chats (do not repeat): "+mem.stories.slice(-60).join("; "));if((mem.notes||[]).length)lines.push("Your saved coach notes:\n- "+mem.notes.slice(-25).join("\n- "))}
     const sd=snaps[10]&&snaps[10].exists?(snaps[10].data().entries||[]):[];if(sd.length)lines.push("Study he reported to you today: "+sd.map(x=>x.subject+", "+x.covered+" ("+x.hours+" h"+(x.pass!=null?", reading "+x.pass:"")+")").join("; "));
     const jd=snaps[11]&&snaps[11].exists?(snaps[11].data().entries||[]):[];if(jd.length)lines.push("Coach journal today: "+jd.map(x=>x.text).join(" | "));
+    try{const ap=await DB.doc("coach/approach").get();if(ap&&ap.exists&&ap.data().text)lines.push("HIS CURRENT APPROACH (his own decisions; follow them):\n"+String(ap.data().text).slice(0,2500))}catch(e){}
     const rt=snaps[12]&&snaps[12].exists?snaps[12].data():null;if(rt&&rt.day1){RET={n:dd(rt.day1,d)+1,day1:rt.day1};const lp=(rt.lapses||[]).slice(-3);lines.push("Retention: day "+RET.n+" today (day 1 was "+rt.day1+")."+(lp.length?" Lapses logged: "+lp.map(x=>"day "+x.onDay+(x.date?" on "+x.date:"")+(x.countedAsReset?" (reset)":" (not a reset)")).join("; ")+".":""))}
   }catch(e){}
   return lines.join("\n");

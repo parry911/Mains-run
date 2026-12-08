@@ -4,7 +4,7 @@ function renderLaw(T,today){
   const left=lawLeft(),mins=runAll().filter(x=>x.ws==="law"&&x.d&&x.d>=today&&!x.done).reduce((s,x)=>s+(+x.min||0),0);
   const per=left?Math.round(mins/left):0;
   box.append(el("div",{class:"dayhead"},el("h2",{style:"font-size:20px"},"Law Optional pipeline"),el("span",{class:"label"},(LAW_TOTAL-left)+" of "+LAW_TOTAL+" topics done")),
-    el("p",{class:per&&per<30?"lawwarn":"muted",style:"margin:0 0 12px"},left?left+" topics left on the Short Plus route. The plan has about "+hrs(mins/60)+" of Law time from today to 19 Jan: "+per+" min per topic. Each topic sits on its own day in the Plan (By work → Law Optional): Contracts 7–13 by 14 Dec, Torts 1–14 from 15 Dec to 2 Jan, Contemporary 1–8 from 8 to 16 Jan. Torts and Contemporary need Mum's material first. Topic numbers follow your files; tick a topic here when its Notion write is approved. Crimes is off the route for now: Raj's notes are due 31 Jan, read after prelims.":"All done."));
+    el("p",{class:"muted",style:"margin:0 0 12px"},left?left+" topics left on the Short Plus route · about "+(Math.round(left/Math.max(1,(diff(today,LAW_BY)+1)/7)*10)/10)+" a week finishes them by "+short(LAW_BY)+". One topic: start the Duet run in the morning, then check its report and approve the Notion write in the Law hour; tick it here once approved. Torts and Contemporary need Mum's material first. Crimes is off the route for now: Raj's notes are due 31 Jan, read after prelims.":"All done."));
   const grid=el("div",{class:"lawgrid"});
   LAW.forEach((g,i)=>{const n=g.items.filter((_,j)=>st[lawKey(i,j)]).length;
     grid.append(el("div",{class:"lawsub"},el("div",{class:"row",style:"justify-content:space-between"},el("b",{},g.s),el("span",{class:"note"},n+"/"+g.items.length)),
@@ -14,16 +14,16 @@ function renderLaw(T,today){
 }
 /* the More tab's guide: the daily loop in five lines, everything else folded away until he opens it */
 const GUIDE_LOOP=[
-  ["Open Today.","The to-do list is today's plan. Work down it."],
-  ["Tick as you finish.","Not finished? Leave it: once the day is over it goes to the list on the Plan tab by itself, never onto tomorrow."],
-  ["Log your hours.","Tap a block, or use the Log tab. Ticks and hours are what the coaches read."],
-  ["Plans change? Tap Move.","On any item or test (Delhi ones too), or type it in the Change box. The calendar follows."],
-  ["Reply to the coach.","About 9 pm Monday to Saturday. Sundays at 5:39 pm the review looks at your week and fits the list into the next one."]];
+  ["Open Today.","The timetable is your day. Below it: Next paper (tap a topic after each pass), Coming up with every deadline, and your CA and Law counters."],
+  ["Log every block and say what it was.","Learning (which topic, phone away or not), answer writing, CA notes, newspaper, Law, Claude. Split a block if it was two things. Claude time isn't study."],
+  ["Plans change? Tap Move.","On any test (Delhi ones too) or item, or type it in the Change box. The calendar follows, and the Move sheet shows what it does to January."],
+  ["System idea? Park it.","The parking list at the bottom of Today. The Sunday review goes through it; study time stays study time."],
+  ["Reply to the coach.","About 9 pm Monday to Saturday. Sundays at 5:39 pm the review reads your week's scorecard (Plan tab) and the parking list."]];
 const GUIDE_MORE=[
   ["The tabs",["Today: the timetable (Plan my day) and the to-do list.","Log: what you really did, block by block, with sleep and wake times.","Tests: every paper by GS paper and part; Move, Written, copy uploaded, copy back.","Plan: By day (a week, each day against its hours) or By work (each pipeline: done, behind, next), and the list.","Law: the Short Plus topics; tick one when its Notion write is approved.","More: this guide, one-time jobs and your day rules."]],
-  ["Who does what",["Nightly coach (about 9 pm, Mon–Sat): ticks what you did, asks learning or notes, your day count, food from SOS and card alerts, tomorrow's first action.","Sunday review (5:39 pm): food, sleep, study and the plan, then fills next week from the list and says what can't fit.","Sun 10 Jan, midday: the review of the whole run, then the rest of January.","SOS app: your food log. Its daily snapshot reaches this page every night, and the coaches can change the app (targets, foods) when you say yes.","SOS button here: chats that see today's timetable and plan, and can change both when you ask.","Any other Claude chat: records what you tell it into this page."]],
+  ["Who does what",["Nightly coach (about 9 pm, Mon–Sat): ticks what you did, asks learning or notes, your day count, food from SOS and card alerts, tomorrow's first action.","Sunday review (5:39 pm): food, sleep, study and the plan, then fills next week from the list and says what can't fit.","Sun 10 Jan, midday: the review of the whole run, then the rest of January. Sun 31 Jan: the final review, from the weekly scorecards.","SOS app: your food log. Its daily snapshot reaches this page every night, and the coaches can change the app (targets, foods) when you say yes.","SOS button here: chats that see today's timetable and plan, and can change both when you ask.","Any other Claude chat: records what you tell it into this page."]],
   ["How the plan works",null],
-  ["Rules you set",["Opal locks the phone 10 pm–5 am.","Minimum day = Gurbani + 2 study blocks + the log.","No note-making or tool building in study blocks; system changes wait until the 10 Jan review.","A lapse is a fork in the road, not the end of the day."]]];
+  ["Rules you set",["Bed by 11 pm at the latest; up between 4 and 6 am. When you're up late, the next day goes.","Opal locks the phone 10 pm–5 am.","Minimum day = Gurbani + 2 study blocks + the log.","No note-making or tool building in study blocks; system changes wait until the 10 Jan review.","A lapse is a fork in the road, not the end of the day."]]];
 function renderGuide(){const box=$("guide");if(!box)return;box.textContent="";
   box.append(el("span",{class:"label"},"How it works"),el("h2",{style:"margin:4px 0 10px"},"Your day in five steps"),
     el("ol",{style:"margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:8px;line-height:1.45"},GUIDE_LOOP.map(([b,t])=>el("li",{},el("b",{},b)," "+t))));

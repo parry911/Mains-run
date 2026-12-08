@@ -6,8 +6,21 @@ function testsOn(d,T){return T.filter(x=>x.date===d&&!x.skipped&&!x.opt)}
 /* a second (or third) test on the same day: its own Write item on the to-do list */
 function extraPapers(d,T,p){if(p.kind==="off"||p.kind==="light")return[];const tt=testOn(d,T);if(!tt)return[];
   return testsOn(d,T).filter(x=>x.id!==tt.id).map(x=>({pri:0,kind:x.kind,id:"w-"+x.id,title:"Write "+x.name,detail:x.kind==="essay"?(x.half?"One essay, 90 minutes.":"Two essays, 3 hours."):"Second paper today. Attempt all 20; pens down at three hours.",min:x.kind==="essay"&&x.half?90:180,paper:x.id}))}
-function dayHours(d){const l=logs[d];if(!l)return null;if(l.realH!=null)return +l.realH;const b=Object.values(l.blocks||{});if(b.length)return b.reduce((s,x)=>s+(x.nostudy?0:+x.hours||0),0);return l.hours!=null?+l.hours:null}
-function dayAdmin(d){const l=logs[d];if(!l)return 0;return Object.values(l.blocks||{}).reduce((s,x)=>s+(x.nostudy?+x.hours||0:0),0)}
+/* a block's Claude/system minutes (from its tags) are not study */
+function blockClaudeH(x){return (x.tags||[]).reduce((s,g)=>s+(g.k==="claude"?(+g.m||0):0),0)/60}
+function blockStudyH(x){if(x.nostudy)return 0;const h=+x.hours||0;return Math.max(0,h-Math.min(h,blockClaudeH(x)))}
+function dayHours(d){const l=logs[d];if(!l)return null;if(l.realH!=null)return +l.realH;const b=Object.values(l.blocks||{});if(b.length)return b.reduce((s,x)=>s+blockStudyH(x),0);return l.hours!=null?+l.hours:null}
+function dayAdmin(d){const l=logs[d];if(!l)return 0;return Object.values(l.blocks||{}).reduce((s,x)=>s+(x.nostudy?+x.hours||0:Math.min(+x.hours||0,blockClaudeH(x))),0)}
+/* ---------- what each block was (5 Dec): tags with minutes; learning carries its topic and whether it was distraction-free ---------- */
+const TAGS=[["learn","Learning"],["write","Answer writing"],["ca","CA notes"],["news","Newspaper"],["law","Law Optional"],["notes","Other notes"],["claude","Claude / system"],["other","Other study"]];
+const TAGN=Object.fromEntries(TAGS.concat([["paper","Test paper"]]));
+function dayTags(d){const o={learn:0,focus:0,write:0,answers:0,ca:0,pages:0,news:0,law:0,notes:0,claude:0,other:0,paper:0,untagged:0},l=logs[d];if(!l)return o;
+  Object.values(l.blocks||{}).forEach(x=>{const tot=Math.round((+x.hours||0)*60),tg=Array.isArray(x.tags)?x.tags:[];if(x.nostudy&&!tg.length)return;let used=0;
+    tg.forEach(g=>{const m=Math.max(0,+g.m||0);used+=m;if(o[g.k]!=null)o[g.k]+=m;if(g.k==="learn"&&g.focus)o.focus+=m;if(g.k==="write")o.answers+=+g.n||0;if(g.k==="ca")o.pages+=+g.n||0});
+    if(!x.nostudy&&tot>used)o.untagged+=tot-used});
+  return o}
+function topicHours(key){let m=0;Object.values(logs).forEach(l=>Object.values((l&&l.blocks)||{}).forEach(x=>(x.tags||[]).forEach(g=>{if(g.k==="learn"&&g.topic===key)m+=+g.m||0})));return m/60}
+const focusH=d=>dayTags(d).focus/60;
 /* sleep: "fell asleep at" is minutes after midnight; 12:00 or later means the evening before */
 function sleepMins(a,start){if(a==null||start==null)return null;return a>=720?1440-a+start:start-a}
 function monSatHours(sun){let s=0;for(let i=6;i>=1;i--)s+=dayHours(add(sun,-i))||0;return s}
