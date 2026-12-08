@@ -772,3 +772,57 @@ def test_his_own_stories_rotate_on_the_today_card_every_other_day():
         app.settle(600)
         t = app.text("#day aside.thought")
         assert "Machiavelli vs. The Voice in Your Head" in t and "Act while feeling like a fraud." in t
+
+
+# ---------- Plan my day checks its own plan once (8 Dec: his rules) ----------
+
+def _slots(rows):
+    return [{"start": a, "end": b, "label": l, "type": k} for a, b, l, k in rows]
+
+
+def test_plan_my_day_sends_back_a_long_desk_stretch_a_short_newspaper_and_a_missing_gym():
+    bad = {"lights": "22:00", "summary": "Max day.", "slots": _slots([      # what it gave him on 8 Dec
+        ("07:15", "07:35", "Gurbani", "break"), ("07:35", "08:05", "Fresh up and planning", "break"),
+        ("08:05", "10:00", "Study block", "study"), ("10:00", "10:30", "Breakfast and newspaper", "news"),
+        ("10:30", "12:30", "Study block", "study"), ("12:30", "13:15", "Lunch and short rest", "break"),
+        ("13:15", "15:30", "Study block", "study"), ("15:30", "16:00", "Boring break", "break"),
+        ("16:00", "16:30", "Study block", "study"), ("16:30", "17:00", "Shower and fruit", "break"),
+        ("17:00", "19:00", "Study block", "study"), ("19:00", "19:45", "Dinner, walk and phone", "break"),
+        ("19:45", "22:00", "Study block", "study")])}
+    good = {"lights": "22:00", "summary": "Fixed.", "slots": _slots([
+        ("07:15", "07:35", "Gurbani", "break"), ("07:35", "08:05", "Fresh up and planning", "break"),
+        ("08:05", "10:00", "Study block", "study"), ("10:00", "10:50", "Breakfast and newspaper", "news"),
+        ("10:50", "11:05", "Break, no phone", "break"), ("11:05", "14:00", "Study block", "study"),
+        ("14:00", "14:45", "Lunch and short rest", "break"), ("14:45", "16:00", "Study block", "study"),
+        ("16:00", "17:00", "Walk and gym", "break"), ("17:00", "17:20", "Shower and fruit", "break"),
+        ("17:20", "19:00", "Study block", "study"), ("19:00", "19:45", "Dinner, walk and phone", "break"),
+        ("19:45", "22:00", "Study block", "study")])}
+    with App(now="2026-12-08 07:10", replies=[bad, good]) as app:
+        app.page.fill("#aiWake", "07:15")
+        app.page.get_by_role("button", name="Plan my day").click(); app.settle(1200)
+        pr = app.prompts()
+        assert "Walk and gym every day from 4:00 to 5:00 pm" in pr[0] and "45–50 min, never under 40" in pr[0]
+        assert len(pr) == 2 and "YOUR LAST ANSWER HAD THESE PROBLEMS" in pr[1]
+        assert "study and newspaper run 4h 25m in a row from 08:05 to 12:30" in pr[1]
+        assert "newspaper slot at 10:00 is only 30 min" in pr[1] and "30-min study block at 16:00" in pr[1]
+        assert "walk and gym must be 16:00–17:00" in pr[1]
+        segs = app.store("logs/2026-12-08")["ai"]["segs"]
+        assert any(s["label"] == "Walk and gym" and s["t"] == 960 for s in segs)
+        assert [s["e"] - s["t"] for s in segs if s["type"] == "news"] == [50]
+        assert app.errors in ([], ["Failed to load resource: net::ERR_FAILED"])
+
+
+def test_plan_my_day_keeps_a_good_plan_without_asking_again():
+    good = {"lights": "22:00", "summary": "ok", "slots": _slots([
+        ("06:00", "06:30", "Gurbani", "break"), ("06:30", "09:30", "Study block", "study"),
+        ("09:30", "09:45", "Break, no phone", "break"), ("09:45", "10:35", "Breakfast and newspaper", "news"),
+        ("10:35", "10:50", "Break", "break"), ("10:50", "13:30", "Study block", "study"),
+        ("13:30", "14:15", "Lunch", "break"), ("14:15", "16:00", "Study block", "study"),
+        ("16:00", "17:00", "Walk and gym", "break"), ("17:00", "17:20", "Shower and fruit", "break"),
+        ("17:20", "19:00", "Study block", "study"), ("19:00", "19:45", "Dinner", "break"),
+        ("19:45", "22:00", "Study block", "study")])}
+    with App(now="2026-12-09 05:50", replies=[good]) as app:
+        app.page.fill("#aiWake", "06:00")
+        app.page.get_by_role("button", name="Plan my day").click(); app.settle(1000)
+        assert len(app.prompts()) == 1
+        assert app.store("logs/2026-12-09")["ai"]["segs"][1]["e"] == 570

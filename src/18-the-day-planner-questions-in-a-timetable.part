@@ -1,7 +1,8 @@
 /* ---------- the day planner: questions in, a timetable out, changes in plain words ---------- */
 let SAMPLE;
 const BOOK0=`Wake and sleep
-- Breakfast with the newspaper is at 10:00, about 1 hour (30 min on heavy days). If I wake after 9:30, breakfast and newspaper come first.
+- Breakfast with the newspaper is at 10:00, 45–50 min, never under 40 min, on every kind of day (heavy and max days too). If I wake after 9:30, breakfast and newspaper come first.
+- The newspaper slot is desk time, not a break: a real break (10–30 min, boring, no phone) comes before or after it, so study + newspaper never run longer than 3 h without a break.
 - Lights out is the time I give today; normally about 10 pm, and never later than 11 pm. I wake between 4 and 6 am.
 - After a short night (under 6 h), add a 60–90 min sleep after lunch only if I ask for it.
 
@@ -9,16 +10,17 @@ Gurbani
 - 30 min, first thing after waking. If I say it's done, leave it out. If a late wake pushes it out, put it around 6:30 pm.
 
 Gym
-- Walk and gym, 1 h, around 9:00–10:00, only if I've had about 2 h of study before it. Woke 6:16–7:00: gym at 9:05. Woke 7–8: no morning gym; a 50-min home workout before the afternoon shower. Woke later: no gym unless I ask.
+- Walk and gym every day from 4:00 to 5:00 pm (my rule from 8 Dec), then shower and fruit right after, about 5:00–5:20 pm. The study block before it ends at 4:00 pm; no break or tiny study block squeezed in before the gym. Leave the gym out only if I say no gym today, or a paper is written at that time.
 
 Study blocks and breaks
-- Study blocks of 1.5–2.5 h. Never two long blocks back to back; breaks are 10–30 min and boring (no phone).
-- Shower and fruit in the afternoon, around 3–4 pm.
+- I prefer long blocks: in the first half of the day (before lunch) study blocks of 2.5–3 h; after lunch 1.5–2.5 h. Never a study block over 3 h, and never one under 1 h (no 30-min fragments; fold the time into a neighbouring block).
+- Never two study blocks back to back; between them a break of 10–30 min, boring (no phone). Counting the newspaper as desk time, never more than 3 h at the desk without a break.
+- Shower and fruit right after the gym (about 5:00–5:20 pm).
 - Dinner, a short walk and phone around 7–8 pm (40–60 min), then an evening study session.
 - I crash around 5–6 pm unless the day has some rest; on long days put a rest or short sleep in the early afternoon.
 
 Test days
-- Revise the test's topics in the blocks before the paper. The paper slot is exactly 3 h (one essay: 90 min; two essays: 3 h) at the time I give; default 2:30 pm. No gym unless I ask. Rest before an afternoon paper.
+- Revise the test's topics in the blocks before the paper. The paper slot is exactly 3 h (one essay: 90 min; two essays: 3 h) at the time I give; default 2:30 pm. Gym 4–5 pm as usual unless the paper is at that time. Rest before an afternoon paper.
 - After the paper: a 10–30 min break, then CA or Law, then the next test's topics.
 
 Essay days
@@ -123,7 +125,10 @@ function askCard(d,T,l){
     a.wake=wake.value;a.lights=lights.value;
     go.disabled=true;go.textContent="Planning…";msg.textContent="This takes a few seconds.";
     const prompt="You plan one study day for Perry, a UPSC Mains aspirant in India. Follow his rules; his answers for today override them.\n\nHIS RULES:\n"+bookText()+"\n\nTODAY:\n"+aiContext(d)+"\n\nHIS ANSWERS:\nStarts at "+wake.value+" (that is the first slot's start).\nLights out at "+lights.value+".\nToday is about: "+(a.about.concat(a.more?[a.more]:[]).join("; ")||"use the context")+".\nHow hard: "+a.push+".\nFixed things and notes: "+(a.fixed||"none")+".\n\n"+OUT_SPEC;
-    try{const v=await askAI(prompt);const c=cleanPlan(v,from);
+    try{let v=await askAI(prompt,CHANGE_OPTS),c=cleanPlan(v,from);
+      /* 8 Dec: the same self-check as the Change box, once: newspaper 40+ min and not a break, no 3 h+ desk stretch, no fragments, gym 4-5 pm */
+      const noGym=/no gym|skip(ping)? (the )?gym|without gym/i.test((a.fixed||"")+" "+(a.more||"")),iss=planIssues(c.segs,c.lights,from,noGym);
+      if(iss.length){try{const v2=await askAI(prompt+"\n\nYOUR LAST ANSWER HAD THESE PROBLEMS, fix them and send the whole plan again (same format): "+iss.join("; ")+".\nYOUR LAST ANSWER: "+JSON.stringify(v),CHANGE_OPTS);const c2=cleanPlan(v2,from);if(planIssues(c2.segs,c2.lights,from,noGym).length<iss.length){v=v2;c=c2}}catch(e){}}
       delete aiAsk[d];delete aiDraft[d];
       const prev=aiOf(l);
       patchLog(d,{ai:{segs:c.segs,lights:c.lights,summary:c.summary,answers:a,at:Date.now(),prev:prev?{segs:prev.segs,lights:prev.lights,summary:prev.summary||""}:null},start:l.start!=null?l.start:from,startHow:l.startHow||"ai",startAt:l.startAt||Date.now(),custom:null,slots:null,lightsAt:null});
@@ -142,12 +147,20 @@ function workHours(seg){return (seg.e-seg.t)/60}
    coherent (no gaps, no overlaps, breaks between blocks, his rules). It can also move a test, log food or note his day.
    The SOS chats call it too (through window.MR), so a change made in a chat is the same as one typed here. */
 const CHANGE_OPTS={cache:false,model:"claude-opus-5-5",modelTier:"complex",effort:"medium"};
-function planIssues(segs,lights,from){
-  const out=[];
+function planIssues(segs,lights,from,noGym){
+  const out=[],desk=s=>s.type==="study"||s.type==="news"||s.type==="paper";
   for(let i=1;i<segs.length;i++){const a=segs[i-1],b=segs[i];if(b.e<=from)continue;
     if(b.t>a.e+5)out.push("a gap from "+t24(a.e)+" to "+t24(b.t)+" between '"+a.label+"' and '"+b.label+"'");
     if(a.type==="study"&&b.type==="study")out.push("two study blocks back to back at "+t24(b.t)+" with no break between them")}
-  const last=segs[segs.length-1];if(last&&lights>last.e+5&&lights>from)out.push("a gap from "+t24(last.e)+" to lights out at "+t24(lights));
+  /* 8 Dec, his rules: the newspaper is desk time (never 3 h+ of desk without a break), newspaper 40+ min, no fragments, blocks at most 3 h, gym 4-5 pm */
+  let run=null;const flush=()=>{if(run&&run.e>from&&run.e-run.t>185&&run.n>1)out.push("study and newspaper run "+dur(run.e-run.t)+" in a row from "+t24(run.t)+" to "+t24(run.e)+" with no break (the newspaper is not a break; put a 10–30 min break so no stretch is over 3 h)");run=null};
+  segs.forEach(s=>{if(desk(s)&&s.type!=="paper"){if(run&&s.t<=run.e+5){run.e=s.e;run.n++}else{flush();run={t:s.t,e:s.e,n:1}}}else flush()});flush();
+  segs.forEach(s=>{if(s.e<=from)return;const m=s.e-s.t;
+    if(s.type==="news"&&m<40)out.push("the newspaper slot at "+t24(s.t)+" is only "+m+" min; it must be 45–50 min (never under 40)");
+    if(s.type==="study"&&m>185)out.push("a "+dur(m)+" study block at "+t24(s.t)+" (blocks are at most 3 h)");
+    if(s.type==="study"&&m<55&&s.t>=from)out.push("a "+m+"-min study block at "+t24(s.t)+" (no blocks under 1 h; fold it into a neighbour)")});
+  if(!noGym&&lights>=1020&&from<=960){const gym=segs.some(s=>s.type==="break"&&/gym|workout/i.test(s.label)&&s.t<=965&&s.e>=1015),paper=segs.some(s=>s.type==="paper"&&s.t<1020&&s.e>960);
+    if(!gym&&!paper)out.push("walk and gym must be 16:00–17:00 (his rule), with shower and fruit right after");}
   return out;
 }
 const studyMin=segs=>segs.reduce((s,x)=>s+(x.type==="study"||x.type==="news"?x.e-x.t:0),0);
@@ -188,7 +201,7 @@ async function applyChange(d,req){
   const base="You re-plan Perry's study day after a change he asks for. Treat the day as ONE timetable: apply his change, then re-fit everything around it so the whole rest of the day still works and follows his rules.\n\nHIS RULES:\n"+bookText()+"\n\nTODAY:\n"+aiContext(d)+"\n\nCURRENT PLAN (lights out "+t24(p.lights)+", "+Math.round(before)+" min of study and newspaper still ahead):\n"+JSON.stringify(cur)+"\n\n"+(isToday?"It is now "+t24(now)+".\n":"")+
   "HOW TO APPLY THE CHANGE:\n"+
   "1. Do exactly what he asks: move, add, remove, resize or retime any slot, except slots marked done:true, which stay exactly as they are.\n"+
-  "2. Then re-plan every slot from the earliest time his change touches (or from now, if later) to lights out as one coherent sequence: no overlaps, no gaps, study blocks of 1.5–2.5 h, a 10–30 min break between study blocks (never two study blocks back to back), meals, shower, Gurbani, gym and dinner kept near their usual times unless the change forces them to move, and anything he named at a fixed time kept at that time.\n"+
+  "2. Then re-plan every slot from the earliest time his change touches (or from now, if later) to lights out as one coherent sequence: no overlaps, no gaps, study blocks of 2.5–3 h before lunch and 1.5–2.5 h after (never over 3 h, never under 1 h), a 10–30 min break between study blocks (never two study blocks back to back, and the newspaper slot is desk time, not a break: never more than 3 h of study and newspaper in a row), the newspaper 45–50 min (never under 40), walk and gym 4:00–5:00 pm unless he says otherwise, meals, shower, Gurbani, gym and dinner kept near their usual times unless the change forces them to move, and anything he named at a fixed time kept at that time.\n"+
   "3. 'Move X by N minutes' or 'shift X and the day accordingly': move X by N and shift every later slot by the same N, in order. If that runs past lights out, shorten the last study block(s) to fit (breaks never under 10 min) unless he also moved lights out.\n"+
   "4. Moving one slot to another part of the day (for example the newspaper to the evening): take it out of its old place and close that hole (pull the later slots earlier or lengthen the neighbouring study blocks within 2.5 h), then make room at the new place by re-fitting the slots around it. Keep the day's remaining study time about the same as now unless he asks for more or less.\n"+
   "5. Slots that ended before now and aren't done stay as they are, unless he says what really happened in them.\n"+
@@ -200,9 +213,9 @@ async function applyChange(d,req){
   "HIS CHANGE: "+req+"\n\n"+OUT_SPEC+"\n- In this reply, slots may also carry \"done\":true and \"studied_min\":number, as described above.";
   let v=await askAI(base,CHANGE_OPTS),c=cleanPlan(v,ai.segs[0].t,keep,ai.segs);
   /* one self-check: if the re-planned day has holes or back-to-back blocks, send it back once with the problems named */
-  const iss=planIssues(c.segs,c.lights,now);
+  const noGym=/no gym|skip(ping)? (the )?gym|without gym/i.test(req+" "+((ai.answers&&ai.answers.fixed)||"")),iss=planIssues(c.segs,c.lights,now,noGym);
   if(iss.length){try{const v2=await askAI(base+"\n\nYOUR LAST ANSWER HAD THESE PROBLEMS, fix them and send the whole plan again (same format): "+iss.join("; ")+".\nYOUR LAST ANSWER: "+JSON.stringify(v),CHANGE_OPTS);
-    const c2=cleanPlan(v2,ai.segs[0].t,keep,ai.segs);if(planIssues(c2.segs,c2.lights,now).length<=iss.length){v=Object.assign({},v,v2);c=c2}}catch(e){}}
+    const c2=cleanPlan(v2,ai.segs[0].t,keep,ai.segs);if(planIssues(c2.segs,c2.lights,now,noGym).length<=iss.length){v=Object.assign({},v,v2);c=c2}}catch(e){}}
   /* study he says he actually did is logged straight onto those blocks */
   const nb=Object.assign({},B);let sn2=0,got=0;
   c.segs.forEach(s=>{if(s.type==="study")sn2++;if(s.done&&isWork(s)&&!nb[s.id]){const full=s.e-s.t,m=s.sm!=null?Math.min(s.sm,full+120):full;if(m>0){const nm=s.type==="study"?"Study block "+sn2:s.label;nb[s.id]={name:nm,what:nm,t:s.t,e:s.e,hours:m/60,at:Date.now()};got+=m}}delete s.done;delete s.sm});

@@ -68,3 +68,13 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
   every other day from 8 Dec (15-...part); the other days keep the built-in stories and science. Card shows act, title, the told text, "Instructions to you".
 - coach/lines.focus (the "Learning:" line) is English only (his rule, 8 Dec).
 - Test: test_his_own_stories_rotate_on_the_today_card_every_other_day. 15 older tests already fail on the 5 Dec live page (they predate those versions); unchanged.
+
+## Planner fixes (8 Dec 2026, live 1796708109-55fc)
+- Checked the last week's plans: newspaper always 30 min on hard/max days (BOOK0 said "30 min on heavy days"); the newspaper slot was treated as a break,
+  so 8 Dec had 08:05-12:30 at the desk (4h25m) with no break; 30-min study fragments before the gym (2, 4 Dec); first-half blocks split 2 h + 1.5 h with 10-min gaps;
+  7 Dec's re-plan put study at 16:45 over his 4-5 pm gym.
+- BOOK0 (his day rules): newspaper 45-50 min, never under 40, and it is desk time, not a break; max 3 h of study + newspaper without a break; gym 4-5 pm daily
+  (shower and fruit right after; paper days too unless the paper is at that time); blocks 2.5-3 h before lunch, 1.5-2.5 h after, never over 3 h or under 1 h.
+- planIssues also flags: desk runs over ~3 h, newspaper under 40 min, blocks over 3 h or under 1 h, a missing 4-5 pm gym (unless he says no gym).
+  Plan my day now uses the same model as the Change box and sends its plan back once with the problems named (the Change box already did).
+- Tests: test_plan_my_day_sends_back_..., test_plan_my_day_keeps_a_good_plan_without_asking_again.
