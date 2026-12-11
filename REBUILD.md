@@ -105,6 +105,23 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
   (where you act / where things are kept / recipes you start in a chat / runs by itself) with arrows; SOS and the Drive food sheet
   open directly, the other boxes show a one-line caption (Notion's has links to ALL GS, Test analysis and Topper Bank).
 - Published with edit_version straight onto the live page, because the live page has the 10 Dec fix (tick flicker, unticks not
-  saving; live 1796895250-7cf2) that was published from a chat's working copy and never committed here. src/ is therefore still
-  missing that fix: before the next publish from this repo, bring the live page back into src/ first (REBUILD rule above).
+  saving; live 1796895250-7cf2) that was published from a chat's working copy. That fix was brought into src/ the same day
+  (29-writes, 33-sync, 19-writes), so src/ builds byte-for-byte to the live page again.
 - Test: test_system_map_sits_at_the_end_of_the_log_tab_and_its_boxes_tap (phone 393 and Mac 1440 widths, light and dark).
+
+## Hidden parts, Mind in SOS, the HUD (11 Dec 2026, live 1796964033-fdf5)
+- One switch, HIDE in 02-script-start.part (also window.MR_HIDE for the SOS script): "tab:calendar", "tab:law", "tab:mind",
+  "alerts", "speed". Take a key out to bring that part back. Hidden tab buttons stay in the HTML; setView() never lands on them.
+- Plan tab hidden: Today's To do footer shows "Show the list" (the list, via runListUl() shared with the Plan tab, plus
+  "Fit the list into ..." and "+ Add to the list"); the Log tab shows the Plan tab's "This week" stats (weekBlock(), shared).
+- Law tab hidden: the Law counter's "Topics" opens the same ticks in a sheet (openLawSheet()).
+- Mind tab hidden: "Mind" is the first SOS option; window.mrMind() moves the #mindpage section into the sheet and
+  window.mrMindHome() moves it back (on Back, Close and every menu()). Same data and saving.
+- Overdue-paper alerts and the Learning speed card hidden.
+- HUD: hudRow() in 13-render, a row of four tiles in the header under the day's numbers: hours since 9 Nov with the next
+  milestone, this week against the best earlier week, a 30-minute study streak (off, travel and wedding days don't break it),
+  and the next paper's topics learnt at least once. Colours are the header's own (hero, hero-gold).
+- claude:search meta added to the head.
+- Tests: test_hidden_tabs_mind_in_sos_list_under_todo_week_stats_on_log_and_the_hud; test_fitting_the_list now uses Today's list;
+  test_overdue_test_alert and test_weeks_tap_a_day_opens_it skip while their parts are hidden. Failures that predate today
+  are unchanged (same set as the 10 Dec live page).

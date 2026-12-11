@@ -383,6 +383,7 @@ def test_coach_link_from_the_sos_app_opens_the_craving_coach():
 
 
 def test_overdue_test_alert():
+    pytest.skip("hidden on 11 Dec 2026 (HIDE in 02-script-start.part); take the key out to test it again")
     with App(now="2026-11-30 10:00") as app:
         a = app.text("#alerts")
         assert "GS3 part 2 · topics 11–20 was due Sun 29 Nov" in a and "I wrote it" in a
@@ -404,6 +405,7 @@ def test_log_tab_top3_and_note_save_as_you_type():
 
 
 def test_weeks_tap_a_day_opens_it():
+    pytest.skip("hidden on 11 Dec 2026 (HIDE in 02-script-start.part); take the key out to test it again")
     with App(now="2026-11-25 22:40") as app:
         app.page.click("nav.tabs button[data-v=calendar]"); app.settle(200)
         app.page.locator("[aria-label^='Fri 20 Nov']").first.click(); app.settle(300)
@@ -588,7 +590,7 @@ def test_moving_a_plan_item_and_missed_work_goes_to_the_list_not_tomorrow():
 def test_fitting_the_list_respects_budgets_deadlines_and_waiting_copies():
     with plan_app("2027-01-11 09:00") as app:
         app.settle(800)
-        app.page.click("nav.tabs button[data-v=calendar]"); app.settle(300)
+        app.page.get_by_role("button", name="Show the list").first.click(); app.settle(300)   # 11 Dec: the list lives under To do now
         app.page.get_by_role("button", name=re.compile("^Fit the list into")).click(); app.settle(300)
         sheet = app.text("#sheetBody")
         assert "Doesn't fit" in sheet and "waiting" in sheet               # MGP copies wait until they're back
@@ -905,3 +907,39 @@ def test_system_map_sits_at_the_end_of_the_log_tab_and_its_boxes_tap():
             app.settle(100)
             app.page.locator("#logpage .sysmap").screenshot(path=str(app.shot("sysmap-" + name + "-dark").parent / ("sysmap-" + name + "-dark.png")))
             assert [e for e in app.errors if "Failed to load resource" not in e] == []   # that one is the harness blocking an outside file, on every page load
+
+
+def test_hidden_tabs_mind_in_sos_list_under_todo_week_stats_on_log_and_the_hud():
+    for size, name in (((393, 852), "phone"), ((1440, 900), "mac")):
+        with App(now="2026-12-11 09:00", size=size) as app:
+            app.settle(600)
+            vis = app.page.evaluate("()=>[...document.querySelectorAll('.tabs button')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.dataset.v)")
+            assert "calendar" not in vis and "law" not in vis and "mind" not in vis and "log" in vis and "jobs" in vis
+            assert app.page.locator("#alerts .alert").count() == 0
+            hud = app.text("#band .hud")
+            for w in ("HOURS SINCE 9 NOV", "THIS WEEK", "STREAK"):
+                assert w in hud.upper()
+            app.page.locator("#band").screenshot(path=str(app.shot("hud-" + name).parent / ("hud-" + name + ".png")))
+            # the list opens under To do
+            btn = app.page.locator("#day button", has_text="Show the list")
+            if btn.count():
+                btn.first.click(); app.settle(200)
+                assert app.page.locator("#day button", has_text="Hide the list").count() == 1
+            # the Law counter opens the topics in a sheet
+            app.page.locator("#day button", has_text="Topics").first.click(); app.settle(200)
+            assert "Law Optional pipeline" in app.text("#sheetBody")
+            app.page.keyboard.press("Escape"); app.page.evaluate("()=>{document.getElementById('sheetOv').hidden=true}")
+            # week stats on Log
+            if size[0] < 1024:
+                app.page.click('.tabs button[data-v="log"]'); app.settle(200)
+            t = app.text("#logpage")
+            assert "Distraction-free learning" in t and "Legend days" in t and "This week, Mon–Sat" not in t
+            # Mind in SOS
+            app.page.click("#sosBtn"); app.settle(200)
+            app.page.locator("#sosBody .sos-choice", has_text="Mind").click(); app.settle(300)
+            assert "Quick log" in app.text("#sosBody") and app.page.locator("#sosBody #mindpage").is_visible()
+            app.page.locator("#sosSheet").screenshot(path=str(app.shot("sos-mind-" + name).parent / ("sos-mind-" + name + ".png")))
+            app.page.click("#sosClose"); app.settle(200)
+            assert app.page.locator("#sosBody #mindpage").count() == 0 and "I can't study" in app.text("#sosBody")
+            app.page.click("#sosClose"); app.settle(200)
+            assert [e for e in app.errors if "Failed to load resource" not in e] == []

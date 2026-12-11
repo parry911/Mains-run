@@ -98,9 +98,11 @@ function counterBox(today){
     el("span",{class:"note"},left==null?"Enter the pages left in each month once. Tag CA blocks with their pages and this counts down.":left?left+" pages left"+(cur?" (now "+cur[1]+")":"")+" · about "+Math.ceil(left/cd)+" a day finishes them by "+short(CA_BY)+".":"All done. That's the backlog cleared."),
     canWrite?el("button",{class:"linkish",onclick:openCaEdit},left==null?"Enter pages":"Update the count"):null));
   const ll=lawLeft(),lw=Math.max(1,(diff(today,LAW_BY)+1)/7);
-  box.append(el("div",{class:"ctr"},el("b",{},"Law Optional, Short Plus"),el("span",{class:"note"},ll?ll+" of "+LAW_TOTAL+" topics left · about "+(Math.round(ll/lw*10)/10)+" a week finishes them by "+short(LAW_BY)+".":"All done."),el("button",{class:"linkish",onclick:()=>setView("law")},"Law tab")));
+  box.append(el("div",{class:"ctr"},el("b",{},"Law Optional, Short Plus"),el("span",{class:"note"},ll?ll+" of "+LAW_TOTAL+" topics left · about "+(Math.round(ll/lw*10)/10)+" a week finishes them by "+short(LAW_BY)+".":"All done."),el("button",{class:"linkish",onclick:()=>HIDE.has("tab:law")?openLawSheet():setView("law")},HIDE.has("tab:law")?"Topics":"Law tab")));
   return box;
 }
+/* 11 Dec: with the Law tab hidden, the counter's "Topics" opens the same ticks in a sheet */
+function openLawSheet(){renderLaw(tests(),todayIST());const box=$("lawcard");openSheet([...box.childNodes],"Law Optional topics")}
 function openCaEdit(){
   const by=caLeftBy()||{},ins={};
   const rows=CA_M.map(([k,lab])=>{const i=el("input",{type:"number",id:"ca-"+k,min:"0",max:"3000",step:"1",inputmode:"numeric",style:"width:110px",value:by[k]!=null?String(by[k]):""});ins[k]=i;

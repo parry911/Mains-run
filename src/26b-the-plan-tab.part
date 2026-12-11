@@ -7,6 +7,15 @@ function runRow(x,today,withDay){const cid="rr-"+x.id+(withDay?"-w":"");
     canWrite?el("button",{class:"mini",style:"margin-left:auto;flex:none","aria-label":"Move: "+x.t,onclick:()=>openRunMove(x.id)},"Move"):null)}
 const WS_SHOW=["gs","ca","law","write","csat","col","essay","cycle","mock","pyq","mgp","job","review"];
 /* by work: each pipeline's progress, what was missed, what's in the list and what comes next */
+/* the list (missed or unplaced work) as a list you can tick or put on a day: the Plan tab and, since 11 Dec, under Today's To do */
+function runListUl(open,waiting,today){
+  const lu=el("ul",{class:"todo"});
+  open.concat(waiting).forEach(x=>{const cid="pq-"+x.id;
+    lu.append(el("li",{},el("input",{type:"checkbox",id:cid,checked:false,disabled:!canWrite,onchange:e=>doneRun(x.id,e.target.checked)}),
+      el("label",{for:cid},x.t,el("span",{class:"sub"},(x.d&&x.d<today?"Missed "+short(x.d)+" · ":"")+runSub(x).replace(/ · was [^·]+$/,"")+(x.wait?" · waiting":""))),
+      canWrite&&x.wait?el("button",{class:"mini",style:"flex:none",onclick:()=>setRun(x.id,{wait:null})},"It's back"):null,
+      canWrite?el("button",{class:"mini",style:"margin-left:auto;flex:none","aria-label":"Put on a day: "+x.t,onclick:()=>openRunMove(x.id)},"Put on a day"):null))});
+  return lu}
 function renderByWork(box,T,today){
   box.append(el("p",{class:"note",style:"margin:0 0 10px"},"Each pipeline from 2 Dec to 31 Jan. Tap one to see what was missed and what comes next."));
   WS_SHOW.forEach(ws=>{const xs=runAll().filter(x=>x.ws===ws);if(!xs.length)return;
@@ -52,12 +61,7 @@ function renderPlan(T,today){
   /* the list */
   const pool=runPool(today),waiting=pool.filter(x=>x.wait),open=pool.filter(x=>!x.wait);
   const ls=el("div",{class:"planday"},el("div",{class:"row",style:"justify-content:space-between"},el("b",{},"The list"),el("span",{class:"note"},open.length?open.length+" to place · "+hrs(open.reduce((s,x)=>s+(+x.min||0),0)/60):"Nothing to place")));
-  const lu=el("ul",{class:"todo"});
-  open.concat(waiting).forEach(x=>{const cid="pq-"+x.id;
-    lu.append(el("li",{},el("input",{type:"checkbox",id:cid,checked:false,disabled:!canWrite,onchange:e=>doneRun(x.id,e.target.checked)}),
-      el("label",{for:cid},x.t,el("span",{class:"sub"},(x.d&&x.d<today?"Missed "+short(x.d)+" · ":"")+runSub(x).replace(/ · was [^·]+$/,"")+(x.wait?" · waiting":""))),
-      canWrite&&x.wait?el("button",{class:"mini",style:"flex:none",onclick:()=>setRun(x.id,{wait:null})},"It's back"):null,
-      canWrite?el("button",{class:"mini",style:"margin-left:auto;flex:none","aria-label":"Put on a day: "+x.t,onclick:()=>openRunMove(x.id)},"Put on a day"):null))});
+  const lu=runListUl(open,waiting,today);
   ls.append(lu);
   const nm=add(base,1),ns=add(nm,6>diff(nm,END)?diff(nm,END):6);
   if(canWrite&&open.length)ls.append(el("div",{class:"row",style:"gap:8px;margin-top:8px"},el("button",{class:"mini primary",onclick:()=>openRunFill(nm,ns)},"Fit the list into "+short(nm)+" – "+short(ns)),el("button",{class:"linkish",onclick:()=>openRunAdd("")},"+ Add to the list")));

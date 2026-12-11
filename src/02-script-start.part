@@ -2,3 +2,6 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
+/* 11 Dec 2026: what Perry chose to hide. Take a key out to bring that part back: the Plan, Law and Mind tabs (Mind lives in SOS now),
+   the overdue-paper alerts and the Learning speed card */
+const HIDE=new Set(["tab:calendar","tab:law","tab:mind","alerts","speed"]);window.MR_HIDE=HIDE;

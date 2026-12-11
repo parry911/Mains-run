@@ -83,6 +83,9 @@ function buildMind(){
   paintMindCount();paintMindList();
 }
 function showMind(){buildMind();paintMindCount();mindLoadWeek()}
+/* 11 Dec: Mind opens from the SOS sheet. The same section moves into the sheet and back, so its data and saving don't change */
+window.mrMind=host=>{const mp=$("mindpage");if(!mp)return;host.append(mp);mp.hidden=false;showMind()};
+window.mrMindHome=()=>{const mp=$("mindpage"),v=document.querySelector("main.views");if(mp&&v&&mp.parentNode!==v){v.append(mp);mp.hidden=view!=="mind"}};
 (function mindStart(tries){
   if(!db){if((tries||0)<120)setTimeout(()=>mindStart((tries||0)+1),500);else{retSeen=true;paintMindCount()}return}
   db.doc("habits/retention").onSnapshot(s=>{retSeen=true;ret=s.exists?s.data():null;paintMindCount()},e=>{retSeen=true;paintMindCount()});

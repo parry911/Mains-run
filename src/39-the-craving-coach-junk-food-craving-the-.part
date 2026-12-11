@@ -134,7 +134,7 @@ async function minDay(){
   }catch(e){out.className="sos-m c err";out.textContent="Couldn't load the push just now. Your minimum day is set: start the first block."}
 }
 async function renderSpeed(){
-  const box=$("speedCard");if(!box||!DB)return;
+  const box=$("speedCard");if(!box||!DB)return;if(window.MR_HIDE&&window.MR_HIDE.has("speed")){box.hidden=true;return}
   try{
     const all=async c=>{try{return await DB.collection(c).get()}catch(e){return await new Promise((res,rej)=>{let un=null;un=DB.collection(c).onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;res(s);setTimeout(()=>{try{un&&un()}catch(x){}},0)},rej)})}};
     const q=await all("study"),d=today(),per={},tr=[];
@@ -157,18 +157,23 @@ async function renderSpeed(){
 let hist=[],mode=null,busy=false,ctl=null;
 
 function show(){$("sosOv").hidden=false;document.body.style.overflow="hidden"}
-function hide(){if(ctl){try{ctl.abort()}catch(e){}}ctl=null;busy=false;$("sosOv").hidden=true;document.body.style.overflow="";if(DICT&&$(micBtn)&&$(micBtn).dataset.on==="1")DICT.stop().catch(()=>{})}
+function hide(){if(ctl){try{ctl.abort()}catch(e){}}ctl=null;busy=false;$("sosOv").hidden=true;if(window.mrMindHome)window.mrMindHome();document.body.style.overflow="";if(DICT&&$(micBtn)&&$(micBtn).dataset.on==="1")DICT.stop().catch(()=>{})}
 function menu(){
   mode=null;hist=[];$("sosTitle").textContent="SOS";$("sosClose").textContent="Close";$("sosIn").hidden=true;
+  if(window.mrMindHome)window.mrMindHome();
   const b=$("sosBody");b.innerHTML="";
   const mk=(cls,t,s,fn)=>{const x=document.createElement("button");x.type="button";x.className="sos-choice "+cls;x.innerHTML=esc(t)+"<small>"+esc(s)+"</small>";x.addEventListener("click",fn);return x};
   b.append(
+    window.mrMind?mk("","Mind","Your day count, and a quick log of a thought, craving or lust with what you did about it.",mind):"",
     mk("hot","I can't study","Tell Claude what happened. You'll get what's going on in your brain, one fix for the next 10 minutes, and a push.",()=>chat("study")),
     mk("hot","Junk food craving","Your craving coach. Talk it out, see what the food really does to you, and get back to work.",()=>{SOSAPP=null;chat("craving")}),
     mk("hot","Urge hit","Any urge that isn't food. Talk it through right now; the wave passes.",()=>chat("urge")),
     mk("hot","Minimum day","One tap: today becomes Gurbani + 2 study blocks + log, plus a push to get you moving.",minDay),
     mk("","Talk & log","After a block, tell it what you covered. It logs your study, food and notes, and keeps usage low.",()=>chat("talk")));
 }
+/* 11 Dec: the Mind tab, opened inside this sheet; Back returns to the menu */
+function mind(){mode="mind";hist=[];$("sosTitle").textContent="Mind";$("sosClose").textContent="Back";$("sosIn").hidden=true;
+  const b=$("sosBody");b.innerHTML="";window.mrMind(b);b.scrollTop=0}
 function bubble(r,t){const d=document.createElement("div");d.className="sos-m "+r;d.innerHTML=fmt(t);$("sosBody").append(d);$("sosBody").scrollTop=$("sosBody").scrollHeight;return d}
 function chat(m){
   const op=m==="craving"?craveOpen():MODES[m].open;

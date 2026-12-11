@@ -1,6 +1,6 @@
 /* ---------- alerts ---------- */
 function renderAlerts(T,today){
-  const box=$("alerts");box.textContent="";
+  const box=$("alerts");box.textContent="";if(HIDE.has("alerts"))return;
   T.filter(t=>!t.done&&!t.opt&&t.date<today).forEach(t=>{const sug=freeDay(T,today);
     box.append(el("div",{class:"alert"},el("p",{},el("b",{},t.name+" was due "+nice(t.date)+". "),"Write it on "+nice(sug)+", the first day without another test, or skip it."),
       el("div",{class:"row"},canWrite?el("button",{class:"accent",onclick:()=>openMove(t.id,sug)},"Reschedule or skip"):null,canWrite?el("button",{onclick:()=>setField(t.id,{done:true,writtenOn:todayIST()})},"I wrote it"):null)))});

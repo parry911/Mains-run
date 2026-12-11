@@ -12,8 +12,9 @@ function renderStrip(T,today){
       el("span",{class:"x"},x),opt?el("span",{class:"x"},opt.name.split(" · ")[0]+" optional"):null,h!=null?el("span",{class:"x"},(bigDay(d)?"🏆 ":"")+hrs(h)+" logged"):null));
   });
 }
-function renderWeek(T,today){
-  const box=$("week");box.textContent="";
+function renderWeek(T,today){const box=$("week");box.textContent="";box.append(...weekBlock(T,today))}
+function weekBlock(T,today){
+  const box={els:[],append(...x){this.els.push(...x)}};
   const ref=clampDay(today<START?START:today),mon=add(ref,-((dow(ref)+6)%7)),sun=add(mon,6);
   const wk=monSatHours(sun),wt=T.filter(t=>!t.opt&&t.orig>=mon&&t.orig<=sun),onTime=wt.filter(t=>t.written&&t.date===t.orig).length;
   const mv=T.reduce((s,t)=>s+t.moves.filter(m=>!m.auto&&m.at>=P(mon)).length,0),pct=Math.min(100,Math.round(wk/RULES.sundayH*100));
@@ -29,5 +30,6 @@ function renderWeek(T,today){
     el("div",{class:"meter",role:"img","aria-label":pct+"% of the light-Sunday target"},el("i",{style:"width:"+pct+"%"})),
     el("p",{class:"muted",style:"margin:12px 0 0;font-size:14px"},
       (wk>=RULES.sundayH?"Light Sunday earned. ":hrs(RULES.sundayH-wk)+" more by Saturday earns a light Sunday. ")+(unl?unl+(unl===1?" day this week has":" days this week have")+" no hours logged; they count as zero.":"Sunday: 15-minute review here, then send the week to your brother.")));
+  return box.els;
 }
 

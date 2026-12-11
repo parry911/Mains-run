@@ -54,10 +54,32 @@ function renderBand(T,today){
       sp("gold",hrs(fh),"distraction-free · aim "+RULES.rewardH+" h",fh/RULES.rewardH),
       sp("",String(legends),legends===1?"legend day so far":"legend days so far",null)),
     el("div",{class:"hnow",id:"nowline"}),el("div",{class:"bedline",id:"bedline"}));
+  ground.firstChild.after(hudRow(T,today));
   band.append(dawn,ground);
   if(courseRO)courseRO.disconnect();
   courseRO=new ResizeObserver(()=>{try{drawRidge(svg,T,today)}catch(e){}});courseRO.observe(fig);
   paintBed();
+}
+/* 11 Dec 2026: the HUD row: hours since the run began, this week against the best week, the study streak, the next paper's topics */
+const HUD_MARKS=[50,100,150,200,250,300,400,500,600,800,1000];
+function hudRow(T,today){
+  const end=today<START?START:today>END?END:today;
+  let total=0;for(let d=START;d<=end;d=add(d,1))total+=dayHours(d)||0;
+  const next=HUD_MARKS.find(m=>m>total)||Math.ceil((total+1)/100)*100,prev=[0].concat(HUD_MARKS).filter(m=>m<=total).pop()||0;
+  const monOf=d=>add(d,-((dow(d)+6)%7)),wkH=m=>{let s=0;for(let i=0;i<7;i++){const d=add(m,i);if(d>end)break;s+=dayHours(d)||0}return s};
+  const curMon=monOf(end),cur=wkH(curMon);let best=0;for(let m=monOf(START);m<curMon;m=add(m,7))best=Math.max(best,wkH(m));
+  const offK={off:1,travel:1,wedding:1};let st=0,d=end;if((dayHours(d)||0)<.5)d=add(d,-1);
+  for(;d>=START;d=add(d,-1)){if((dayHours(d)||0)>=.5){st++;continue}if(offK[dayPlan(d,T).kind])continue;break}
+  const t=nextPaper(T,today);
+  const tile=(lab,big,sub,frac,cls)=>el("div",{class:"hud-t"+(cls?" "+cls:"")},el("span",{class:"hud-l"},lab),el("b",{},big),
+    frac!=null?el("div",{class:"sbar"},el("i",{style:"width:"+Math.round(Math.max(0,Math.min(1,frac))*100)+"%"})):null,el("span",{class:"hud-s"},sub));
+  let np;if(t){const keys=t.topics.map(n=>tkey(t.kind,n)),c1=keys.filter(k=>passes(k).length>=1).length;np=tile(t.name.split(" · ")[0],c1+" / "+keys.length,"topics learnt at least once",keys.length?c1/keys.length:0)}
+  else np=tile("Next paper","—","No GS paper ahead in this run",null);
+  return el("div",{class:"hud"},
+    tile("Hours since 9 Nov",hrs(total),hrs(next-total)+" to the "+next+"-hour mark",(total-prev)/(next-prev)),
+    tile("This week",hrs(cur),best?(cur>best?"New best week":hrs(best-cur)+" to beat your best, "+hrs(best)):"Your first full week sets the mark",best?cur/best:null),
+    tile("Streak",st+(st===1?" day":" days"),"30 min a day keeps it; planned days off don't break it",null,"gold"),
+    np);
 }
 /* the ridge: near ridge = hours logged (9 Nov to today), hazier ridge = the planned days to 31 Jan, gold flags = papers, far peak = AIR 1 with the sun behind it */
 function drawRidge(svg,T,today){
