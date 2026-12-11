@@ -43,23 +43,23 @@ function renderLog(T){
   const hrows=[];for(let i=6;i>=0;i--){const d=add(clampDay(real),-i);if(d>=START)hrows.push([d,dayHours(d)])}
   const hmax=Math.max(8,...hrows.map(r=>r[1]||0));
   hrows.forEach(([d,h])=>hist.append(el("li",{onclick:()=>go(d,false)},el("span",{},nice(d)),el("span",{class:"hbar"},el("i",{style:"width:"+Math.round((h||0)/hmax*100)+"%"})),el("b",{},h!=null?(bigDay(d)?"🏆 ":"")+hrs(h):"—"))));
-  box.append(el("div",{class:"label",style:"margin-top:24px"},"Last seven days"),weekRidge(hrows));
+  box.append(el("div",{class:"label",style:"margin-top:24px"},"Last seven days"),weekRidge(hrows),hist);
   box.append(sysMap());
 }
 /* 11 Dec: the last seven days as a small gold ridge, like the header's, with a flag on legend days; tap a day to open it */
 function weekRidge(rows){
   const W=700,H=150,n=rows.length,mx=Math.max(8,...rows.map(r=>r[1]||0)),X=i=>(i+.5)*W/n,Y=h=>H-8-Math.min(mx,h||0)/mx*(H-40);
-  const P=rows.map(([d,h],i)=>[X(i),Y(h)]);let path="M0 "+H+" L0 "+P[0][1].toFixed(1);
-  for(let i=0;i<P.length-1;i++){const mx2=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;path+=" Q"+P[i][0].toFixed(1)+" "+P[i][1].toFixed(1)+" "+mx2.toFixed(1)+" "+my.toFixed(1)}
-  const L=P[P.length-1];path+=" L"+L[0].toFixed(1)+" "+L[1].toFixed(1)+" L"+W+" "+L[1].toFixed(1)+" L"+W+" "+H+" Z";
+  /* the curve passes through every day's point (Catmull-Rom), so the dots sit on the ridge */
+  const P=rows.map(([d,h],i)=>[X(i),Y(h)]),cy=v=>Math.max(4,Math.min(H-2,v)).toFixed(1);let path="M0 "+H+" L0 "+P[0][1].toFixed(1)+" L"+P[0][0].toFixed(1)+" "+P[0][1].toFixed(1);
+  for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],c=P[i+1],e=P[i+2]||P[i+1];
+    path+=" C"+(b[0]+(c[0]-a[0])/6).toFixed(1)+" "+cy(b[1]+(c[1]-a[1])/6)+" "+(c[0]-(e[0]-b[0])/6).toFixed(1)+" "+cy(c[1]-(e[1]-b[1])/6)+" "+c[0].toFixed(1)+" "+c[1].toFixed(1)}
+  const L=P[P.length-1];path+=" L"+W+" "+L[1].toFixed(1)+" L"+W+" "+H+" Z";
   const flags=rows.map(([d],i)=>bigDay(d)?'<g transform="translate('+P[i][0].toFixed(1)+' '+(P[i][1]-2).toFixed(1)+')"><line x1="0" y1="0" x2="0" y2="-24" stroke="#F2C14E" stroke-width="2"/><path d="M0 -24 L16 -19 L0 -14 Z" fill="#F2C14E"/></g>':"").join("");
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("class","wkridge");
   svg.setAttribute("role","img");svg.setAttribute("aria-label","Hours logged on each of the last seven days");
   svg.innerHTML='<defs><linearGradient id="wkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2C14E" stop-opacity=".85"/><stop offset="1" stop-color="#9A6A16" stop-opacity=".08"/></linearGradient></defs>'+
     '<path d="'+path+'" fill="url(#wkG)" stroke="#E6AE3C" stroke-width="2"/>'+P.map(([x,y])=>'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" fill="#F6CF6E"/>').join("")+flags;
-  const cells=el("div",{class:"wkcells"},rows.map(([d,h])=>el("button",{type:"button",class:"wkc",onclick:()=>go(d,false),"aria-label":nice(d)+": "+(h!=null?hrs(h):"nothing logged")},
-    el("b",{},h!=null?hrs(h):"—"),el("span",{},nice(d).split(" ").slice(0,2).join(" ")))));
-  return el("div",{class:"wkwrap"},svg,cells);
+  return el("div",{class:"wkwrap"},svg);
 }
 /* ---------- how it fits together: the system map at the end of the Log tab (11 Dec 2026) ---------- */
 let sysCap=null;

@@ -161,3 +161,7 @@ He turned down a card restyle (he likes the theme: green ticks, golden hints), t
 - The corner vines collided with the section notes ("0 of 2 done", the paper date): removed (vine() and .vined gone).
 - Tests on wide screens: the flag override had forced two grid columns, so the buttons fell into the narrow flag column. Now
   18px 1fr auto, and 18px 1fr only under 520px, as the original layout had.
+
+## Bars back under the ridge (11 Dec 2026, live 1796966142-749f)
+- Last seven days: the gold ridge, then the original bar list (day, bar, hours, trophy, tap to open); the ridge's own day cells
+  went. The ridge is now drawn through every point (Catmull-Rom), so the dots sit on it.
