@@ -43,6 +43,56 @@ function renderLog(T){
   const hmax=Math.max(8,...hrows.map(r=>r[1]||0));
   hrows.forEach(([d,h])=>hist.append(el("li",{onclick:()=>go(d,false)},el("span",{},nice(d)),el("span",{class:"hbar"},el("i",{style:"width:"+Math.round((h||0)/hmax*100)+"%"})),el("b",{},h!=null?(bigDay(d)?"🏆 ":"")+hrs(h):"—"))));
   box.append(el("div",{class:"label",style:"margin-top:24px"},"Last seven days"),hist);
+  box.append(sysMap());
+}
+/* ---------- how it fits together: the system map at the end of the Log tab (11 Dec 2026) ---------- */
+let sysCap=null;
+const SYS_LINKS={gs:"https://app.notion.com/p/4141111b206d8069bf3df7223893904d",tests:"https://app.notion.com/p/4251111b206d817b929cd4b079873a6b",toppers:"https://app.notion.com/p/4311111b206d810cbd08d3c112b6346c",sos:"https://parry911.github.io/sos/",sheet:"https://docs.google.com/spreadsheets/d/1xy_0ABtZL7EQdPBJ8hnHZzNrw5kbw7KXpUFGT-Tk4SA"};
+const SYS_CSS=`.sm-tier{border:1px dashed var(--rule);border-radius:12px;padding:10px 12px 12px}
+.sm-tier>.label{display:block;margin-bottom:8px;font-size:10.5px}
+.sm-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sm-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:8px 10px;border-radius:10px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--page));color:var(--ink);text-align:center;text-decoration:none;font:inherit;letter-spacing:normal;cursor:pointer}
+.sm-box b{font:700 14px/1.25 var(--display);font-stretch:100%;color:var(--ink)}
+.sm-box span{font-size:12.5px;line-height:1.3;color:color-mix(in srgb,var(--c) 50%,var(--ink))}
+#logpage .sm-box{border-radius:10px}
+.sm-box[aria-expanded="true"]{box-shadow:0 0 0 2px var(--c)}
+.sm-act{--c:var(--gs2)}.sm-kept{--c:var(--muted)}.sm-rec{--c:var(--gs1)}.sm-auto{--c:var(--gs4)}
+.sm-wide{grid-column:1/-1;justify-self:center;width:min(100%,380px)}
+.sm-link{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 13px;height:30px}
+.sm-link i{position:relative;justify-self:center;width:0;height:100%;border-left:1.5px solid var(--muted)}
+.sm-down i{grid-column:2}.sm-up i{grid-column:1}
+.sm-link i::after{content:"";position:absolute;left:-4.6px;width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0}
+.sm-down i::after{bottom:1px;transform:rotate(45deg)}.sm-up i::after{top:1px;transform:rotate(-135deg)}
+.sm-up u{position:absolute;top:50%;bottom:0;left:calc(13px + (100% - 38px)/4);right:calc(13px + (100% - 38px)/4);border:solid var(--muted);border-width:1.5px 1.5px 0 0}
+.sm-gap{height:18px}
+.sm-cap{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:13.5px;line-height:1.5}
+.sm-cap a{color:var(--ink);font-weight:700}`;
+function sysMap(){
+  if(!document.getElementById("sysmapCss"))document.head.append(el("style",{id:"sysmapCss"},SYS_CSS));
+  const lk=(href,t)=>el("a",{href,target:"_blank",rel:"noopener"},t);
+  const CAP={
+    run:["You're here: your plan, log, tests and Mind. Change a day with the Change box, and move a paper on the Tests tab."],
+    notion:["Your library: GS notes and learnable sheets, test lessons and topper answers. Open ",lk(SYS_LINKS.gs,"ALL GS")," · ",lk(SYS_LINKS.tests,"Test analysis")," · ",lk(SYS_LINKS.toppers,"Topper Bank"),"."],
+    tl:["When a ForumIAS copy comes back evaluated: open a new chat, type /test-lessons and upload the copy. It files the lessons in Test analysis, and the coach reads them the night before your next paper."],
+    d4:["For topper answer practice: type /daily-4 in a new chat and upload a topper's copy or your own answer. It builds your Topper Bank and gives you the day's four questions."],
+    coach:["The 9 PM coach (Monday to Saturday) and the Sunday review read this page, your food sheet and Notion, and write back here. Reply in their chat to change anything."]};
+  const cap=el("p",{class:"sm-cap","aria-live":"polite"});
+  const node=(k,c,t,s)=>el("button",{type:"button",class:"sm-box "+c,"data-k":k,"aria-expanded":"false",onclick:()=>{sysCap=sysCap===k?null:k;draw()}},el("b",{},t),el("span",{},s));
+  const link=(href,c,t,s)=>el("a",{class:"sm-box "+c,href,target:"_blank",rel:"noopener"},el("b",{},t+" ↗"),el("span",{},s));
+  const tier=(label,...kids)=>el("div",{class:"sm-tier"},el("span",{class:"label"},label),el("div",{class:"sm-row"},kids));
+  const wrap=el("div",{class:"sysmap"},
+    el("div",{class:"label",style:"margin:28px 0 10px"},"How it fits together"),
+    tier("Where you act every day",node("run","sm-act","Mains Run page","Plan, log, tests, Mind"),link(SYS_LINKS.sos,"sm-act","SOS app","Food logging")),
+    el("div",{class:"sm-link sm-down","aria-hidden":"true"},el("i")),
+    tier("Where things are kept",node("notion","sm-kept","Notion","GS notes, tests, toppers"),link(SYS_LINKS.sheet,"sm-kept","Drive food sheet","SOS sends meals here")),
+    el("div",{class:"sm-link sm-up","aria-hidden":"true"},el("i"),el("u")),
+    tier("Recipes you start in a chat",node("tl","sm-rec","/test-lessons","Evaluated copy to lessons"),node("d4","sm-rec","/daily-4","Topper answer practice")),
+    el("div",{class:"sm-gap"}),
+    tier("Runs by itself, nightly and on Sunday",node("coach","sm-auto sm-wide","9 PM coach and Sunday review","Reads all of the above, writes to the page")),
+    cap);
+  function draw(){cap.replaceChildren(...(sysCap?CAP[sysCap]:[]));cap.hidden=!sysCap;wrap.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.k===sysCap)))}
+  draw();
+  return wrap;
 }
 function saveDay(){if(!canWrite)return;clearTimeout(asT);logDirty=false;patchLog(sel,{top3:[0,1,2].map(i=>$("lgTop"+i).value.trim()),note:$("lgNote").value.trim()})}
 function copySummary(){

@@ -99,3 +99,12 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - 33-sync: the logs listener now ignores a copy of a day it has already moved past (same content seen before, unless its savedAt is newer)
   and a copy whose savedAt is more than a minute older than the newest seen. Real later changes (coaches, other devices) still come through.
 - Test: test_an_older_copy_of_the_day_does_not_flip_the_timetable_back (fails without the fix).
+
+## System map on the Log tab (11 Dec 2026, live 1796960881-27f5)
+- "How it fits together" at the end of the Log tab (23-...part: sysMap(), its CSS injected once as #sysmapCss): four dashed tiers
+  (where you act / where things are kept / recipes you start in a chat / runs by itself) with arrows; SOS and the Drive food sheet
+  open directly, the other boxes show a one-line caption (Notion's has links to ALL GS, Test analysis and Topper Bank).
+- Published with edit_version straight onto the live page, because the live page has the 10 Dec fix (tick flicker, unticks not
+  saving; live 1796895250-7cf2) that was published from a chat's working copy and never committed here. src/ is therefore still
+  missing that fix: before the next publish from this repo, bring the live page back into src/ first (REBUILD rule above).
+- Test: test_system_map_sits_at_the_end_of_the_log_tab_and_its_boxes_tap (phone 393 and Mac 1440 widths, light and dark).

@@ -876,3 +876,32 @@ def test_an_older_copy_of_the_day_does_not_flip_the_timetable_back():
                                  "tags": [{"k": "learn", "m": 150, "topic": "gs2-18"}]}
         app.ext("logs/2026-12-08", newer); app.settle(200)
         assert "GS2 topic 18" in row(app, "Study block 1").inner_text() and "GS2 topic 20" in r()
+
+
+def test_system_map_sits_at_the_end_of_the_log_tab_and_its_boxes_tap():
+    for size, name in (((393, 852), "phone"), ((1440, 900), "mac")):
+        with App(now="2026-12-11 09:00", size=size) as app:
+            app.settle(500)
+            if size[0] < 1024:
+                app.page.click('.tabs button[data-v="log"]')
+                app.settle(200)
+            t = app.text("#logpage")
+            assert t.index("Last seven days") < t.index("How it fits together")
+            for w in ("Mains Run page", "SOS app", "Notion", "Drive food sheet", "/test-lessons", "/daily-4", "9 PM coach and Sunday review"):
+                assert w in t
+            assert app.page.locator("#logpage .sm-cap").is_hidden()
+            app.page.click('#logpage .sm-box[data-k="notion"]')
+            cap = app.page.locator("#logpage .sm-cap")
+            assert cap.is_visible() and "Test analysis" in cap.inner_text() and cap.locator("a").count() == 3
+            app.page.click('#logpage .sm-box[data-k="tl"]')
+            assert "/test-lessons" in cap.inner_text() and "Notion" not in cap.inner_text()
+            app.page.click('#logpage .sm-box[data-k="tl"]')
+            assert cap.is_hidden()
+            assert app.page.locator('#logpage a.sm-box[href^="https://parry911.github.io/sos"]').count() == 1
+            app.page.click('#logpage .sm-box[data-k="coach"]')
+            app.page.locator("#logpage .sysmap").scroll_into_view_if_needed()
+            app.page.locator("#logpage .sysmap").screenshot(path=str(app.shot("sysmap-" + name).parent / ("sysmap-" + name + ".png")))
+            app.page.emulate_media(color_scheme="dark")
+            app.settle(100)
+            app.page.locator("#logpage .sysmap").screenshot(path=str(app.shot("sysmap-" + name + "-dark").parent / ("sysmap-" + name + "-dark.png")))
+            assert [e for e in app.errors if "Failed to load resource" not in e] == []   # that one is the harness blocking an outside file, on every page load
