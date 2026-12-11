@@ -3,7 +3,8 @@ function patchLog(d,patch){
   const before=focusH(d);
   docState("logs/"+d,logs[d]);
   const lg=Object.assign({},logs[d]||{});Object.keys(patch).forEach(k=>{if(patch[k]==null)delete lg[k];else lg[k]=patch[k]});
-  lg.savedAt=Date.now();logs[d]=lg;saveLocal();
+  lg.savedAt=Math.max(Date.now(),(+((logs[d]||{}).savedAt)||0)+1);logs[d]=lg;saveLocal();
+  {const h=logsSeen[d]||(logsSeen[d]={cur:null,at:0,old:new Set()});h.at=Math.max(h.at,lg.savedAt)}
   saveDoc("logs/"+d,lg);
   render();mirrorSoon();
   const after=focusH(d);

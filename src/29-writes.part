@@ -4,6 +4,9 @@
    the fields it touched. A test move by the Sunday review, a note from the nightly coach or a minimum day from the
    SOS chat a moment earlier survives, even if this phone was still showing an older copy. */
 const DOCS=new Map();
+/* 10 Dec: newest copy seen of each day, by savedAt, shared by the listener and this page's own saves */
+const logsSeen={};let logsLive=false;
+const canon=v=>Array.isArray(v)?"["+v.map(canon).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
 const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 function docState(path,seed){let s=DOCS.get(path);if(!s){s={base:clone(seed)||{},pending:[]};DOCS.set(path,s)}return s}
@@ -20,7 +23,8 @@ function saveDoc(path,local){const s=docState(path,{}),ops=diffOps(s.base,local,
 function flushDoc(path){if(!db)return;
   writing=writing.then(async()=>{const s=DOCS.get(path);if(!s||!s.pending.length)return;const ops=s.pending.slice(),r=db.doc(path);
     const snap=await r.get(),had=!!(snap&&snap.exists),merged=applyOps(had?snap.data():{},ops);
-    if(had){const u={};new Set(ops.map(o=>o.p[0])).forEach(k=>{u[k]=merged[k]===undefined?null:merged[k]});await r.update(u)}else await r.set(merged);
+    /* 10 Dec: set() the whole merged record. update() merges nested objects, so a block removed from "blocks" was never removed in the store */
+    await r.set(merged);
     s.pending.splice(0,ops.length);
   }).catch(e=>{const c=e&&e.code||"error";
     if(path==="plan/state"){if(c==="invalid_argument"){canWrite=false;(DOCS.get(path)||{}).pending=[];render()}sync("Couldn't save to the shared store ("+c+"). Saved on this device.")}
