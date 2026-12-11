@@ -19,7 +19,7 @@ function renderTests(T,today){
     const tk=ticks(t.id),dr=drops(t.id),act=t.topics.filter(n=>!dr[n]),tdone=act.filter(n=>tk[n]).length,drl=t.topics.filter(n=>dr[n]),lp=t.topics.filter(n=>passes(tkey(t.kind,n)).length).length;
     const meta=nice(t.date)+(t.date!==t.orig?" (was "+short(t.orig)+")":"")+(t.one?" · one essay only":t.half&&!t.written?" · one essay planned":"")+(t.written||t.kind==="essay"?"":" · submit by "+short(t.win)+(t.win<t.date?" (already past)":""));
     const last=t.moves[t.moves.length-1];
-    ul.append(el("li",{class:"test"+(t.done&&(t.back||t.skipped)?" isdone":""),style:"--kc:"+KC(t.kind)},el("span",{class:"bar"}),
+    ul.append(el("li",{class:"test"+(t.done&&(t.back||t.skipped)?" isdone":"")+(t.written?" wr":"")+(t.delhi?" dl":""),style:"--kc:"+KC(t.kind)},el("span",{class:"bar"}),
       el("div",{style:"min-width:0"},el("div",{class:"nm"},t.name),el("div",{class:"meta"},meta),
         t.topics.length&&!t.opt?el("div",{class:"tprog"},t.done?tdone+" of "+act.length+" topics ticked":lp+" of "+t.topics.length+" topics learnt at least once"):null,
         drl.length?el("div",{class:"tprog"},"Dropped: "+drl.join(", ")+" ",canWrite?el("button",{class:"mini",onclick:()=>{plan.drop=Object.assign({},plan.drop,{[t.id]:{}});savePlan()}},"Restore"):null):null,

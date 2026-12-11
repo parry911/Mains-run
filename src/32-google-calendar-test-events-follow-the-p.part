@@ -59,7 +59,7 @@ function nextPaper(T,today){return T.find(t=>!t.done&&!t.opt&&t.kind!=="essay"&&
 function setPasses(k,arr){const L=Object.assign({},plan.learn);if(arr.length)L[k]=arr;else delete L[k];plan.learn=L;savePlan()}
 function addPass(t,n){const k=tkey(t.kind,n),ps=passes(k);if(ps.length>=3)return;setPasses(k,ps.concat([todayIST()]));sync(KL(t.kind)+" topic "+n+": pass "+(ps.length+1)+" saved. Tap the topic to undo.")}
 function nextPaperSection(T,today){
-  const sec=el("section",{class:"np"}),t=nextPaper(T,today);
+  const sec=el("section",{class:"np vined"}),t=nextPaper(T,today);sec.append(vine());
   if(!t){sec.append(el("div",{class:"section-h"},el("h3",{},"Next paper")),el("p",{class:"note",style:"margin:0"},"No GS paper ahead in this run."));return sec}
   const dd=diff(today,t.date),keys=t.topics.map(n=>tkey(t.kind,n)),cnt=x=>keys.filter(k=>passes(k).length>=x).length,hh=keys.reduce((s,k)=>s+topicHours(k),0);
   sec.append(el("div",{class:"section-h"},el("h3",{},"Next paper: "+t.name.split(" · ")[0]),el("span",{class:"sumline"},nice(t.date)+" · "+(dd===0?"today":dd===1?"tomorrow":"in "+dd+" days"))),

@@ -11,5 +11,10 @@ function setView(v){
 }
 document.querySelectorAll(".tabs button").forEach(b=>{if(HIDE.has("tab:"+b.dataset.v))b.hidden=true;b.addEventListener("click",()=>setView(b.dataset.v))});
 try{wideMQ.addEventListener("change",()=>setView(wideMQ.matches&&view==="today"?"log":view))}catch(e){}
+/* 11 Dec: a small gold-and-green bloom where a block or a to-do is ticked */
+document.addEventListener("change",e=>{const t=e.target;if(!t||t.type!=="checkbox"||!t.checked||!t.closest("#day,#logpage,#sheetBody"))return;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const r=t.getBoundingClientRect(),b=document.createElement("span");b.className="bloom";b.style.left=(r.left+r.width/2+scrollX)+"px";b.style.top=(r.top+r.height/2+scrollY)+"px";
+  document.body.append(b);setTimeout(()=>b.remove(),900)},true);
 function go(d,stay){if(logDirty&&canWrite)saveDay();logDirty=false;sel=d;renderAll();if(!stay&&!wideMQ.matches){setView("today");window.scrollTo({top:document.querySelector(".tabs").offsetTop-8,behavior:"smooth"})}}
 

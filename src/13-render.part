@@ -34,8 +34,14 @@ function pushLine(today){
 function renderBand(T,today){
   const band=$("band");band.textContent="";
   const pend=T.filter(t=>!t.done&&!t.opt&&t.date>=today),n=pend[0],gb=gurbaniFor(today),dn=Math.max(1,Math.min(DAYS.length,diff(START,today)+1));
-  const dawn=el("div",{class:"dawn"},
-    el("div",{class:"anchor"},el("span",{class:"ik",lang:"pa","aria-label":"Ik Onkar"},"ੴ"),el("div",{class:"gl"},el("p",{class:"gm",lang:"pa"},gb.gm),el("p",{class:"tr"},gb.mn+" · "+gb.src))),
+  const hr=+new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:"Asia/Kolkata"}).format(new Date());
+  const sky=hr>=21||hr<4?"night":hr<6?"amrit":hr<9?"sunrise":hr<17?"day":"evening";
+  const dawn=el("div",{class:"dawn sky-"+sky},
+    /* 11 Dec: the line of Gurbani as an invocation at the top: Ik Onkar with a halo, the line in gold, a fine ornament, then its meaning */
+    el("div",{class:"anchor gb"},el("span",{class:"gb-ik",lang:"pa","aria-label":"Ik Onkar"},"ੴ"),
+      el("p",{class:"gb-line",lang:"pa"},gb.gm),
+      el("div",{class:"gb-orn","aria-hidden":"true"},el("i"),el("b"),el("i")),
+      el("p",{class:"gb-tr"},gb.mn),el("p",{class:"gb-src"},gb.src)),
     el("div",{class:"bd"},
       el("div",{style:"min-width:0"},el("div",{class:"k"},nice(today)+" · day "+dn+" of "+DAYS.length+" of the run"),
         el("h1",{},n?(n.name.split(" · ")[0]+" "+(()=>{const dd=diff(today,n.date);return dd===0?"today":dd===1?"tomorrow":"in "+dd+" days"})()):"All tests written"),

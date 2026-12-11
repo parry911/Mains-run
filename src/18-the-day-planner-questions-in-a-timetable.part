@@ -423,7 +423,7 @@ function runFoot(d,T,isToday){
   return box;
 }
 function todoSection(d,p,T,l,isToday,mins){
-  const rows=todoRows(d,p,T,l),tkd=rows.ticked||[],nd=rows.filter(r=>r.done).length+tkd.length,sec=el("section",{});
+  const rows=todoRows(d,p,T,l),tkd=rows.ticked||[],nd=rows.filter(r=>r.done).length+tkd.length,sec=el("section",{class:"vined"});sec.append(vine());
   sec.append(el("div",{class:"section-h"},el("h3",{},"To do"),el("span",{class:"note"},rows.length?(tkd.length?nd+" done today":nd+" of "+rows.length+" done"):"")));
   if(!rows.length){sec.append(el("p",{class:"note",style:"margin:0"},p.kind==="light"?"Nothing planned. Log anything you do.":p.kind==="off"?"Nothing planned. Rest properly.":"Nothing planned."));return sec}
   const ul=el("ul",{class:"todo"});

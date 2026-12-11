@@ -142,3 +142,17 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - The 22 lines were rewritten the same day as warm, flowing sentences (he found the old ones staccato) and each tagged to its
   library story (coach/lines version 6).
 - Test: test_learning_line_shows_with_its_own_story.
+
+## Made more beautiful in his own theme (11 Dec 2026, live 1796965624-a6f3)
+He turned down a card restyle (he likes the theme: green ticks, golden hints), then asked for these, all in the same palette:
+- The Gurbani line is an invocation at the top of the header: Ik Onkar with a halo, the line in shining gold (Noto Serif
+  Gurmukhi), a fine gold ornament, the meaning in Cormorant Garamond italic, the source under it (13-render renderBand, .gb-*).
+- The dawn sky follows the IST clock: night, Amrit Vela, sunrise, day (the original gradient), evening (.dawn.sky-*).
+- A curl of the gold vine on the top-right corner of To do and Next paper (vine() in 15-...part).
+- Next paper topics: the three pass dots are diyas that light up per pass (CSS only).
+- Tests: the kind bar is a flag, gold, green once written, bigger for Delhi papers (li classes wr/dl).
+- Log: Last seven days is a small gold ridge with a flag on legend days, and tappable day cells (weekRidge() in 23-...part).
+- Week stats numbers in the header's tall display digits.
+- Gentle motion (tab fade, sheets slide up, a slow shine on the Gurbani line) and a gold-and-green bloom on every tick,
+  all off under prefers-reduced-motion.
+- Full suite: no new failures (the 17 that fail are the same as on the 10 Dec live page).
