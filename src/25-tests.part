@@ -3,7 +3,7 @@ function renderTests(T,today){
   const ul=$("tests");ul.textContent="";
   renderGs1(T,today);
   const moves=T.reduce((s,t)=>s+t.moves.filter(m=>!m.auto).length,0);
-  $("moveCount").textContent=T.filter(t=>t.written).length+"/"+T.filter(t=>!t.opt).length+" written · "+T.filter(t=>t.written&&t.date===t.orig).length+" on date · "+moves+(moves===1?" move":" moves");
+  $("moveCount").textContent=T.filter(t=>t.written).length+"/"+T.filter(t=>!t.opt).length+" written";
   T.forEach(t=>{
     let pill;const acts=el("div",{class:"acts"}),B=(txt,fn,cls)=>canWrite?acts.append(el("button",{class:cls||"",onclick:fn},txt)):null;
     const backBy=add(t.uploadedOn||t.date,17);

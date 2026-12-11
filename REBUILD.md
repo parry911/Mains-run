@@ -125,3 +125,7 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - Tests: test_hidden_tabs_mind_in_sos_list_under_todo_week_stats_on_log_and_the_hud; test_fitting_the_list now uses Today's list;
   test_overdue_test_alert and test_weeks_tap_a_day_opens_it skip while their parts are hidden. Failures that predate today
   are unchanged (same set as the 10 Dec live page).
+
+## No move counting (11 Dec 2026, live 1796964269-fa93)
+- Sectionals matter less than daily answer writing and the Delhi tests (his words), so the Tests tab header shows only papers
+  written, and the week stats swap "Tests on date" and "Moves" for "Papers written" and "Legend days".

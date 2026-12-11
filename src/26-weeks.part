@@ -22,8 +22,9 @@ function weekBlock(T,today){
   box.append(el("div",{class:"dayhead"},el("h2",{style:"font-size:20px"},"This week"),el("span",{class:"label"},short(mon)+" – "+short(sun))),
     el("div",{class:"weekstats"},
       el("div",{class:"stat"},el("span",{class:"label"},"Hours Mon–Sat"),el("b",{},hrs(wk).replace(" h","")+" / "+RULES.sundayH)),
-      el("div",{class:"stat"},el("span",{class:"label"},"Tests on date"),el("b",{},onTime+" / "+wt.length)),
-      el("div",{class:"stat"},el("span",{class:"label"},"Moves"),el("b",{style:mv?"color:var(--late)":""},mv))),
+      /* 11 Dec: sectionals matter less than daily answer writing and the Delhi tests, so moves and "on date" aren't counted here */
+      el("div",{class:"stat"},el("span",{class:"label"},"Papers written"),el("b",{},String(wt.filter(t=>t.written).length))),
+      el("div",{class:"stat"},el("span",{class:"label"},"Legend days"),el("b",{},String(weekCard(mon,sun,today).legendDays||0)))),
     ...(()=>{const sc=weekCard(mon,sun,today),st=(lab,v)=>el("div",{class:"stat"},el("span",{class:"label"},lab),el("b",{},v));
       return [el("div",{class:"weekstats",style:"margin-top:10px"},st("Distraction-free learning",hrs(sc.focusH)),st("Answers written",String(sc.answers)),st("Topic passes",String(sc.passes))),
         el("div",{class:"weekstats",style:"margin-top:10px"},st("Claude / system",hrs(sc.claudeH)),st("In bed by "+hm(RULES.bedBy).replace(":00",""),sc.bedOk+" / "+sc.nights),st("Day started "+hm(RULES.wakeFrom).replace(":00","").replace(" am","")+"–"+hm(RULES.wakeTo).replace(":00",""),sc.wakeOk+" / "+sc.mornings))]})(),
