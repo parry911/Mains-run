@@ -134,3 +134,11 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 - coach/lines.focus rotates apart from the story, so under a story it read as that story's lesson. It now sits at the top of the
   thought card with "From your tests:". The card's look is unchanged (he likes the current theme: green ticks, golden hints;
   he turned down the card restyle mock-up on 11 Dec).
+
+## Learning lines with their own story (11 Dec 2026, live 1796964701-19a1)
+- coach/lines.focus items can be {t, src, from}: src = the coach/library id the line came from. On the day the card shows that
+  story (his own stories, every other day), its line sits under the story; otherwise the day's line sits at the top with
+  "· from <source>". Plain strings still work (shown at the top, no source).
+- The 22 lines were rewritten the same day as warm, flowing sentences (he found the old ones staccato) and each tagged to its
+  library story (coach/lines version 6).
+- Test: test_learning_line_shows_with_its_own_story.

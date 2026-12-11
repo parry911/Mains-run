@@ -943,3 +943,27 @@ def test_hidden_tabs_mind_in_sos_list_under_todo_week_stats_on_log_and_the_hud()
             assert app.page.locator("#sosBody #mindpage").count() == 0 and "I can't study" in app.text("#sosBody")
             app.page.click("#sosClose"); app.settle(200)
             assert [e for e in app.errors if "Failed to load resource" not in e] == []
+
+
+def test_learning_line_shows_with_its_own_story():
+    lines = json.loads(pathlib.Path("/home/claude/work/lines.json").read_text()) if pathlib.Path("/home/claude/work/lines.json").exists() else {
+        "focus": [{"t": "This universe doesn't lose receipts, so fill today with care.", "src": "jholi-1-boomerang", "from": "your story: Palat Ke Teri Jholi"},
+                  {"t": "Your brain is sharpest after waking.", "src": "huberman-habits", "from": "Huberman Lab, habits"}]}
+    def edit(seed):
+        with_lib(seed); seed["coach/lines"] = copy.deepcopy(lines)
+        for x in seed["coach/lines"]["focus"]:   # the test library uses short ids
+            x["src"] = {"jholi-1-boomerang": "jholi-1", "dark-8-machiavelli": "dark-8"}.get(x.get("src"), x.get("src"))
+    with App(now="2026-12-08 09:00", edit=edit) as app:      # his own story day: Palat Ke Teri Jholi
+        app.settle(600)
+        card = app.page.locator("#day aside.thought")
+        t = card.inner_text()
+        assert "Palat Ke Teri Jholi" in t and t.count("Learning:") == 1
+        assert t.index("Instructions to you:") < t.index("Learning:") and "receipts" in t[t.index("Learning:"):]
+        card.screenshot(path=str(app.shot("learning-own").parent / "learning-own.png"))
+    with App(now="2026-12-09 09:00", edit=edit) as app:      # a built-in story day: the line sits on top with its source
+        app.settle(600)
+        card = app.page.locator("#day aside.thought")
+        t = card.inner_text()
+        assert t.count("Learning:") == 1 and "· from " in t
+        assert t.index("Learning:") < t.index("For you:")
+        card.screenshot(path=str(app.shot("learning-top").parent / "learning-top.png"))

@@ -74,7 +74,10 @@ const LIFT0="2026-11-23";
 /* 5 Dec: the line above the story is one point from his own test analysis (rotating daily), the line below is about distraction-free learning */
 const FOCUS0=["Phone in another room for every learning block. Only distraction-free hours earn the trophy.","A legend's hour is a quiet one: one topic, no phone, recall at the end.","Attention left on the phone stays off the page. Put it in the other room before the block starts."];
 function lessonFor(d){const L=LESSONS&&Array.isArray(LESSONS.items)?LESSONS.items.filter(x=>x&&x.t):[];if(!L.length)return null;const i=((diff(LIFT0,d)%L.length)+L.length)%L.length;return L[i]}
-function focusLine(d){const L=LINES&&Array.isArray(LINES.focus)&&LINES.focus.length?LINES.focus:FOCUS0;const i=((diff(LIFT0,d)%L.length)+L.length)%L.length;return String(L[i])}
+/* 11 Dec: a Learning line can be {t, src, from}: src is the coach/library story it came from, from its short name. Plain strings still work */
+function focusLines(){const L=LINES&&Array.isArray(LINES.focus)&&LINES.focus.length?LINES.focus:FOCUS0;return L.map(x=>typeof x==="string"?{t:x}:x).filter(x=>x&&x.t)}
+function pickDay(L,d){return L.length?L[((diff(LIFT0,d)%L.length)+L.length)%L.length]:null}
+function focusLine(d){const x=pickDay(focusLines(),d);return x?String(x.t):""}
 function thoughtCard(d,p,T){
   /* Gurbani is the band's anchor now, so this card rotates the stories and the science */
   const pool=LIFT.filter(x=>x.t!=="g"),n=pool.length,k=((diff(LIFT0,d)%n)+n)%n,c=pool[k],ls=lessonFor(d);
@@ -90,14 +93,16 @@ function thoughtCard(d,p,T){
      leaf(16,30,-110,.95).replace(/belG/g,"belF")+leaf(18,48,-60,.9).replace(/belG/g,"belF")+leaf(60,91,-15,.8).replace(/belG/g,"belF")+'<circle cx="86" cy="88" r="2.2" fill="url(#belF)"/>';
    box.append(top,foot)}
   if(ls)box.append(el("p",{class:"pat"},el("b",{},"From your tests: "),String(ls.t),ls.src?el("span",{class:"src2"}," · "+ls.src):null));
-  /* 11 Dec: the Learning line is its own daily line (it rotates apart from the story), so it sits up here with the test lesson,
-     not under the story where it read as that story's lesson */
-  box.append(el("p",{class:"pat"},el("b",{},"Learning: "),focusLine(d)));
   /* 8 Dec: his own stories (coach/library entries with 'told') take every other day; the other days keep the stories and the science */
   const kk=diff("2026-12-08",d),mine=MINE.length&&((kk%2)+2)%2===0?MINE[((Math.floor(kk/2)%MINE.length)+MINE.length)%MINE.length]:null;
+  /* 11 Dec: each Learning line shows with the story it came from. On his own story's day, its own line goes under it;
+     on other days the day's line sits up top with the name of its source, so it never reads as the lesson of the story below */
+  const FL=focusLines(),own=mine?FL.filter(x=>x.src&&x.src===mine.id):[],lineOwn=own.length?pickDay(own,d):null;
+  if(!lineOwn){const x=pickDay(FL,d);if(x)box.append(el("p",{class:"pat"},el("b",{},"Learning: "),String(x.t),x.from?el("span",{class:"src2"}," · from "+String(x.from)):null))}
   if(mine){box.append(el("p",{class:"src2 actl"},String(mine.act||"Your stories")),el("p",{class:"tr"},el("b",{},String(mine.title))),el("p",{class:"mn told"},String(mine.told)));
     const pts=(Array.isArray(mine.points)?mine.points:[]).filter(Boolean);
-    if(pts.length)box.append(el("p",{class:"do"},el("b",{},"Instructions to you:")),el("ul",{class:"mine"},...pts.map(x=>el("li",{},String(x)))));}
+    if(pts.length)box.append(el("p",{class:"do"},el("b",{},"Instructions to you:")),el("ul",{class:"mine"},...pts.map(x=>el("li",{},String(x)))));
+    if(lineOwn)box.append(el("p",{class:"do"},el("b",{},"Learning: "),String(lineOwn.t)));}
   else if(c.t==="g")box.append(el("p",{class:"gm",lang:"pa"},c.gm),el("p",{class:"tr"},c.tr),el("p",{class:"mn"},c.mn),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.src));
   else box.append(el("p",{class:"tr"},el("b",{},c.h)),el("p",{class:"mn"},c.body),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.who,c.url?[" · ",el("a",{href:c.url,target:"_blank",rel:"noopener"},"source")]:null));
   return box;
