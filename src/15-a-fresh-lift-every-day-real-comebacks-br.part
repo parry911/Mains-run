@@ -78,14 +78,6 @@ function lessonFor(d){const L=LESSONS&&Array.isArray(LESSONS.items)?LESSONS.item
 function focusLines(){const L=LINES&&Array.isArray(LINES.focus)&&LINES.focus.length?LINES.focus:FOCUS0;return L.map(x=>typeof x==="string"?{t:x}:x).filter(x=>x&&x.t)}
 function pickDay(L,d){return L.length?L[((diff(LIFT0,d)%L.length)+L.length)%L.length]:null}
 function focusLine(d){const x=pickDay(focusLines(),d);return x?String(x.t):""}
-/* 11 Dec: a small curl of the same gold vine on the top-right corner of To do and Next paper */
-function vine(){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","vine");s.setAttribute("viewBox","0 0 150 96");s.setAttribute("aria-hidden","true");
-  const leaf=(x,y,r,k)=>'<path fill="url(#vineG)" transform="translate('+x+' '+y+') rotate('+r+') scale('+k+')" d="M0 0 C 4 -6.5, 13 -7, 18 0 C 13 6, 4 5.5, 0 0 Z"/>';
-  s.innerHTML='<defs><linearGradient id="vineG" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9C6F1E"/><stop offset=".45" stop-color="#E8C779"/><stop offset="1" stop-color="#C9952E"/></linearGradient></defs>'+
-    '<g fill="none" stroke="url(#vineG)" stroke-linecap="round"><path stroke-width="1.4" d="M146 96 C 144 72, 148 52, 144 36 C 140 18, 124 9, 100 9 C 76 9, 58 5, 30 9"/>'+
-    '<path stroke-width="1" d="M144 36 C 134 33, 128 25, 131 18 C 133 13, 139 14, 138 19"/><path stroke-width="1" d="M100 9 C 96 18, 86 21, 79 17 C 75 14, 78 9, 82 11"/></g>'+
-    leaf(145,70,-100,.9)+leaf(141,46,-130,.85)+leaf(118,9,195,.8)+leaf(62,7,185,.75)+'<circle cx="30" cy="9" r="2" fill="url(#vineG)"/>';
-  return s}
 function thoughtCard(d,p,T){
   /* Gurbani is the band's anchor now, so this card rotates the stories and the science */
   const pool=LIFT.filter(x=>x.t!=="g"),n=pool.length,k=((diff(LIFT0,d)%n)+n)%n,c=pool[k],ls=lessonFor(d);

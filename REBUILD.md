@@ -156,3 +156,8 @@ He turned down a card restyle (he likes the theme: green ticks, golden hints), t
 - Gentle motion (tab fade, sheets slide up, a slow shine on the Gurbani line) and a gold-and-green bloom on every tick,
   all off under prefers-reduced-motion.
 - Full suite: no new failures (the 17 that fail are the same as on the 10 Dec live page).
+
+## Fixes after his look (11 Dec 2026, live 1796965979-6a2e)
+- The corner vines collided with the section notes ("0 of 2 done", the paper date): removed (vine() and .vined gone).
+- Tests on wide screens: the flag override had forced two grid columns, so the buttons fell into the narrow flag column. Now
+  18px 1fr auto, and 18px 1fr only under 520px, as the original layout had.
