@@ -90,6 +90,9 @@ function thoughtCard(d,p,T){
      leaf(16,30,-110,.95).replace(/belG/g,"belF")+leaf(18,48,-60,.9).replace(/belG/g,"belF")+leaf(60,91,-15,.8).replace(/belG/g,"belF")+'<circle cx="86" cy="88" r="2.2" fill="url(#belF)"/>';
    box.append(top,foot)}
   if(ls)box.append(el("p",{class:"pat"},el("b",{},"From your tests: "),String(ls.t),ls.src?el("span",{class:"src2"}," · "+ls.src):null));
+  /* 11 Dec: the Learning line is its own daily line (it rotates apart from the story), so it sits up here with the test lesson,
+     not under the story where it read as that story's lesson */
+  box.append(el("p",{class:"pat"},el("b",{},"Learning: "),focusLine(d)));
   /* 8 Dec: his own stories (coach/library entries with 'told') take every other day; the other days keep the stories and the science */
   const kk=diff("2026-12-08",d),mine=MINE.length&&((kk%2)+2)%2===0?MINE[((Math.floor(kk/2)%MINE.length)+MINE.length)%MINE.length]:null;
   if(mine){box.append(el("p",{class:"src2 actl"},String(mine.act||"Your stories")),el("p",{class:"tr"},el("b",{},String(mine.title))),el("p",{class:"mn told"},String(mine.told)));
@@ -97,7 +100,6 @@ function thoughtCard(d,p,T){
     if(pts.length)box.append(el("p",{class:"do"},el("b",{},"Instructions to you:")),el("ul",{class:"mine"},...pts.map(x=>el("li",{},String(x)))));}
   else if(c.t==="g")box.append(el("p",{class:"gm",lang:"pa"},c.gm),el("p",{class:"tr"},c.tr),el("p",{class:"mn"},c.mn),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.src));
   else box.append(el("p",{class:"tr"},el("b",{},c.h)),el("p",{class:"mn"},c.body),el("p",{class:"do"},el("b",{},"For you: "),c.take),el("p",{class:"src"},c.who,c.url?[" · ",el("a",{href:c.url,target:"_blank",rel:"noopener"},"source")]:null));
-  box.append(el("p",{class:"do"},el("b",{},"Learning: "),focusLine(d)));
   return box;
 }
 

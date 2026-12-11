@@ -129,3 +129,8 @@ Live page version 1795624616-3cfc, 2551 lines. Parts are copied from reads at mi
 ## No move counting (11 Dec 2026, live 1796964269-fa93)
 - Sectionals matter less than daily answer writing and the Delhi tests (his words), so the Tests tab header shows only papers
   written, and the week stats swap "Tests on date" and "Moves" for "Papers written" and "Legend days".
+
+## Learning line above the story (11 Dec 2026, live 1796964482-b4a0)
+- coach/lines.focus rotates apart from the story, so under a story it read as that story's lesson. It now sits at the top of the
+  thought card with "From your tests:". The card's look is unchanged (he likes the current theme: green ticks, golden hints;
+  he turned down the card restyle mock-up on 11 Dec).
