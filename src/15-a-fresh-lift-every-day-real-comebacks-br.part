@@ -92,7 +92,7 @@ function thoughtCard(d,p,T){
    foot.innerHTML=g.replace(/belG/g,"belF")+'<g fill="none" stroke="url(#belF)" stroke-linecap="round"><path class="st" stroke-width="1.5" d="M16 0 C 14 26, 18 52, 24 70 C 30 86, 52 92, 84 88"/><path class="st" stroke-width="1" d="M24 70 C 34 64, 44 66, 46 74 C 47 79, 42 81, 39 77"/></g>'+
      leaf(16,30,-110,.95).replace(/belG/g,"belF")+leaf(18,48,-60,.9).replace(/belG/g,"belF")+leaf(60,91,-15,.8).replace(/belG/g,"belF")+'<circle cx="86" cy="88" r="2.2" fill="url(#belF)"/>';
    box.append(top,foot)}
-  if(ls)box.append(el("p",{class:"pat"},el("b",{},"From your tests: "),String(ls.t),ls.src?el("span",{class:"src2"}," · "+ls.src):null));
+  if(ls){const d4=/^Daily 4/.test(String(ls.src||"")),ml=/\n/.test(String(ls.t));box.append(el("p",{class:"pat",style:ml?"white-space:pre-line":""},el("b",{},d4?"From your Daily 4":"From your tests"),ml?"\n":": ",String(ls.t),ls.src?el("span",{class:"src2",style:ml?"display:block;margin-top:8px;white-space:normal":""},(ml?"":" · ")+ls.src):null))}
   /* 8 Dec: his own stories (coach/library entries with 'told') take every other day; the other days keep the stories and the science */
   const kk=diff("2026-12-08",d),mine=MINE.length&&((kk%2)+2)%2===0?MINE[((Math.floor(kk/2)%MINE.length)+MINE.length)%MINE.length]:null;
   /* 11 Dec: each Learning line shows with the story it came from. On his own story's day, its own line goes under it;
