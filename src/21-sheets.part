@@ -38,12 +38,13 @@ function openBlockLog(d,seg){
   const drawTags=()=>{chipRow.textContent="";tagx.textContent="";
     TAGS.forEach(([k,lab])=>chipRow.append(el("button",{type:"button",class:tsel.has(k)?"primary":"","aria-pressed":String(tsel.has(k)),onclick:()=>{if(tsel.has(k))tsel.delete(k);else{if(!split)tsel.clear();tsel.set(k,{k})}drawTags()}},lab)));
     tsel.forEach((g,k)=>{const row=el("div",{class:"row",style:"gap:8px;margin-top:10px"},el("b",{style:"font-size:14px;min-width:7.5rem"},TAGN[k]));
-      if(split)row.append(el("input",{type:"number",min:"0",max:"720",step:"5",inputmode:"numeric",class:"mininp","aria-label":"Minutes of "+TAGN[k],value:g.m!=null?String(g.m):"",oninput:e=>{g.m=Math.max(0,Math.round(+e.target.value||0))}}),el("span",{class:"note"},"min"));
+      if(split)row.append(el("input",{type:"number",min:"0",max:"720",step:"5",inputmode:"numeric",class:"mininp","aria-label":"Minutes of "+TAGN[k],placeholder:"rest",value:g.m?String(g.m):"",oninput:e=>{g.m=Math.max(0,Math.round(+e.target.value||0))}}),el("span",{class:"note"},"min"));
       if(k==="learn"){const f=el("input",{type:"checkbox",id:"lgFocus",checked:!!g.focus,onchange:e=>{g.focus=e.target.checked}});row.append(topicSel(g),el("label",{class:"row",for:"lgFocus",style:"gap:8px"},f,el("span",{},"Distraction-free (phone in another room)")))}
       if(k==="write")row.append(num(g,"Answers written",60),el("span",{class:"note"},"answers"));
       if(k==="ca")row.append(num(g,"CA pages done",300),el("span",{class:"note"},"pages"));
       if(k==="claude")row.append(el("span",{class:"note"},"not counted as study"));
-      tagx.append(row)})};
+      tagx.append(row)});
+    if(split&&tsel.size>1)tagx.append(el("p",{class:"note",style:"margin:8px 0 0"},"Leave a part blank and it gets the rest of the block's time, shared evenly."))};
   const splitBtn=el("button",{type:"button",class:"linkish"},split?"One kind for the whole block":"Split this block");
   splitBtn.addEventListener("click",()=>{split=!split;if(!split&&tsel.size>1){const f=[...tsel.keys()][0];[...tsel.keys()].forEach(k=>{if(k!==f)tsel.delete(k)})}splitBtn.textContent=split?"One kind for the whole block":"Split this block";drawTags()});
   drawTags();
@@ -61,7 +62,7 @@ function openBlockLog(d,seg){
     if(ns.checked)rec.nostudy=true;
     const mins=Math.round(h*60);
     const tags=[...tsel.values()].map(g=>{const o={k:g.k,m:split?Math.max(0,+g.m||0):mins};if(split)o.split=true;if(g.k==="learn"){if(g.topic)o.topic=g.topic;if(g.focus)o.focus=true}if((g.k==="write"||g.k==="ca")&&g.n)o.n=+g.n;return o});
-    if(tags.length){rec.tags=tags;const tw=tags.map(g=>TAGN[g.k]+(g.k==="learn"&&g.topic?" "+g.topic.toUpperCase().replace("-"," topic "):"")).join(" + ");rec.what=rec.what?tw+" · "+rec.what:tw}
+    if(tags.length){rec.tags=split?tagsOf({hours:h,tags}):tags;const tw=tags.map(g=>TAGN[g.k]+(g.k==="learn"&&g.topic?" "+g.topic.toUpperCase().replace("-"," topic "):"")).join(" + ");rec.what=rec.what?tw+" · "+rec.what:tw}
     const blocks=Object.assign({},l.blocks,{[id]:rec});
     const done=new Set(l.done||[]);(prev?prev.items||[]:[]).forEach(x=>{if(!its.includes(x)&&!Object.entries(blocks).some(([k,b])=>k!==id&&(b.items||[]).includes(x)))done.delete(x)});its.forEach(x=>done.add(x));
     if(tch){plan.topics=all;savePlan(true)}
@@ -69,6 +70,7 @@ function openBlockLog(d,seg){
   });
   const btns=el("div",{class:"btns"});
   if(prev)btns.append(el("button",{onclick:()=>{removeBlockLog(d,id);closeSheet()}},"Remove"));
+  if(!prev&&timed)btns.append(el("button",{onclick:()=>{closeSheet();markMissed(d,seg.id)}},"Missed this block"));
   btns.append(el("button",{onclick:closeSheet},"Cancel"),save);
   openSheet([el("div",{},el("span",{class:"label"},timed?seg.name+" · "+hmS(seg.t)+"–"+hmS(seg.e):(seg?seg.name:"Other study")+" · "+nice(d)),el("h3",{},"What did you do?")),
 timed?el("div",{class:"row"},el("button",{class:"mini",onclick:()=>openSlotEdit(d,seg)},"Change this block's time or name")):null,

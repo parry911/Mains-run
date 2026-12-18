@@ -967,3 +967,43 @@ def test_learning_line_shows_with_its_own_story():
         assert t.count("Learning:") == 1 and "· from " in t
         assert t.index("Learning:") < t.index("For you:")
         card.screenshot(path=str(app.shot("learning-top").parent / "learning-top.png"))
+
+
+# ---------- 18 Dec: split blocks keep their minutes; a block can be marked missed ----------
+def test_split_block_blank_part_gets_the_rest_of_the_time():
+    with tomorrow_app() as app:
+        row(app, "Study block 3").locator(".nm").click()
+        sb = app.page.locator("#sheetBody")
+        sb.get_by_role("button", name="Split this block").click()
+        sb.locator(".chips button", has_text="Newspaper").click()
+        sb.locator(".chips button", has_text="Answer writing").click()
+        sb.get_by_label("Minutes of Newspaper").fill("60")
+        assert "gets the rest" in sb.inner_text()
+        app.shot("split-sheet")
+        sb.locator("button.primary", has_text="Save").click(); app.settle()
+        tags = {g["k"]: g["m"] for g in app.store("logs/" + TOMORROW)["blocks"]["s2"]["tags"]}
+        assert tags == {"news": 60, "write": 90}
+
+
+def test_old_split_blocks_with_zero_minutes_read_as_an_even_split():
+    log = {"ai": ai_day(), "start": 300, "startHow": "ai", "startAt": 1, "savedAt": 1,
+           "blocks": {"s1": {"name": "Study block 1", "t": 330, "e": 480, "hours": 3, "items": [], "topics": {}, "at": 1,
+                             "what": "Newspaper + Answer writing",
+                             "tags": [{"k": "news", "m": 0, "split": True}, {"k": "write", "m": 0, "split": True}]}}}
+    with App(now=TOMORROW + " 10:00", edit=with_day(TOMORROW, log)) as app:
+        app.page.click("nav.tabs button[data-v=log]"); app.settle(300)
+        txt = app.page.locator("[data-view=log]").inner_text()
+        assert "Writing 1h 30m" in txt and "Newspaper 1h 30m" in txt and "Not tagged" not in txt
+
+
+def test_mark_a_block_missed_without_logging_time():
+    with tomorrow_app() as app:
+        r = row(app, "Study block 1")
+        r.get_by_role("button", name="Minutes studied in Study block 1").click()
+        r.get_by_role("button", name="Missed").click(); app.settle()
+        lg = app.store("logs/" + TOMORROW)
+        assert "s1" in (lg.get("lost") or {}) and "s1" not in (lg.get("blocks") or {})
+        assert "Missed" in row(app, "Study block 1").inner_text()
+        app.shot("missed-row")
+        row(app, "Study block 1").get_by_role("button", name="Undo").click(); app.settle()
+        assert "s1" not in (app.store("logs/" + TOMORROW).get("lost") or {})

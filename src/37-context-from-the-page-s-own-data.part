@@ -1,6 +1,11 @@
 /* ---------- context from the page's own data ---------- */
 /* the same count as the page: his real-hours figure if set, otherwise every logged block (newspaper included) except "not study" */
-function studyHours(lg){if(!lg)return 0;if(lg.realH!=null)return +lg.realH;const b=Object.values(lg.blocks||{});if(b.length)return b.reduce((s,x)=>{if(x.nostudy)return s;const h=+x.hours||0,c=(x.tags||[]).reduce((a,g)=>a+(g.k==="claude"?(+g.m||0):0),0)/60;return s+Math.max(0,h-Math.min(h,c))},0);return lg.hours!=null?+lg.hours:0}
+/* same rule as tagsOf on the main page (18 Dec): a blank part of a split block gets the rest of its time */
+function tagsOf(x){const tg=Array.isArray(x&&x.tags)?x.tags:[];if(!tg.some(g=>g.split))return tg;
+  const tot=Math.round((+x.hours||0)*60),out=tg.map(g=>Object.assign({},g,{m:Math.max(0,+g.m||0)})),blank=out.filter(g=>!g.m);if(!blank.length)return out;
+  const rest=Math.max(0,tot-out.reduce((s,g)=>s+g.m,0)),each=Math.floor(rest/blank.length);let extra=rest-each*blank.length;
+  blank.forEach(g=>{g.m=each+(extra>0?1:0);if(extra>0)extra--});return out}
+function studyHours(lg){if(!lg)return 0;if(lg.realH!=null)return +lg.realH;const b=Object.values(lg.blocks||{});if(b.length)return b.reduce((s,x)=>{if(x.nostudy)return s;const h=+x.hours||0,c=tagsOf(x).reduce((a,g)=>a+(g.k==="claude"?(+g.m||0):0),0)/60;return s+Math.max(0,h-Math.min(h,c))},0);return lg.hours!=null?+lg.hours:0}
 function effDate(st,id){const o=(st.tests||{})[id];const after=o&&(o.moves||[]).some(m=>m.at>=REPLAN);
   if(o&&o.done)return null;if(o&&o.skipped&&after)return null;return after?o.date:BASE[id]}
 let RET=null;
@@ -12,7 +17,7 @@ async function context(){
     const snaps=await Promise.all(ids.map(x=>DB.doc("logs/"+x).get().catch(()=>null)).concat([DB.doc("plan/state").get().catch(()=>null),DB.doc("food/"+d).get().catch(()=>null),DB.doc("coach/memory").get().catch(()=>null),DB.doc("study/"+d).get().catch(()=>null),DB.doc("journal/"+d).get().catch(()=>null),DB.doc("habits/retention").get().catch(()=>null)]));
     const lg=snaps[0]&&snaps[0].exists?snaps[0].data():null;
     if(lg){lines.push("Woke at "+hm(lg.start)+(lg.asleep!=null?"; fell asleep the night before at "+hm(lg.asleep):"")+". Study logged so far today: "+studyHours(lg).toFixed(1)+" h.");
-      const bl=Object.values(lg.blocks||{}).map(b=>(b.name||"Block")+(b.what&&b.what!==b.name?" ("+b.what+")":"")+": "+(+b.hours||0).toFixed(1)+" h"+((b.tags||[]).length?" ["+b.tags.map(g=>g.k+(g.m?" "+g.m+" min":"")+(g.focus?", distraction-free":"")+(g.topic?", topic "+g.topic:"")).join("; ")+"]":"")).join("; ");if(bl)lines.push("Today's logged blocks (tags in brackets; claude = Claude/system time, not study): "+bl+".");
+      const bl=Object.values(lg.blocks||{}).map(b=>(b.name||"Block")+(b.what&&b.what!==b.name?" ("+b.what+")":"")+": "+(+b.hours||0).toFixed(1)+" h"+((b.tags||[]).length?" ["+tagsOf(b).map(g=>g.k+(g.m?" "+g.m+" min":"")+(g.focus?", distraction-free":"")+(g.topic?", topic "+g.topic:"")).join("; ")+"]":"")).join("; ");if(bl)lines.push("Today's logged blocks (tags in brackets; claude = Claude/system time, not study): "+bl+".");
       if(lg.note)lines.push("His note today: "+lg.note);}
     else lines.push("Nothing logged yet today.");
     const wk=[];for(let i=1;i<7;i++){const s=snaps[i];if(s&&s.exists){const x=s.data();wk.push(ids[i]+": "+studyHours(x).toFixed(1)+" h"+(x.start!=null?", woke "+hm(x.start):"")+(x.asleep!=null?", fell asleep "+hm(x.asleep):"")+(x.note?", note: "+String(x.note).slice(0,160):""))}}

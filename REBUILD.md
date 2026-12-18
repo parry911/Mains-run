@@ -165,3 +165,5 @@ He turned down a card restyle (he likes the theme: green ticks, golden hints), t
 ## Bars back under the ridge (11 Dec 2026, live 1796966142-749f)
 - Last seven days: the gold ridge, then the original bar list (day, bar, hours, trophy, tap to open); the ridge's own day cells
   went. The ridge is now drawn through every point (Catmull-Rom), so the dots sit on it.
+
+- 18 Dec 2026: split blocks no longer save 0 minutes: a part left blank gets the rest of the block's time, shared evenly (tagsOf; old split blocks from 12, 13 and 17 Dec read as an even split). New "Missed" button (minutes row) and "Missed this block" (log sheet) mark a block missed without logging time; it shows "Missed" with Undo. Tests added.
